@@ -43,7 +43,15 @@ docs/             benchmark design
 
 ## Development
 
-Python, managed with [uv](https://docs.astral.sh/uv/); lint and format with ruff. Rhyme detection will likely need `espeak-ng` installed (`brew install espeak-ng`).
+Python, managed with [uv](https://docs.astral.sh/uv/); lint and format with ruff.
+
+```sh
+uv sync                              # installs everything, including a bundled espeak-ng (no system install)
+uv run pytest                        # unit tests
+uv run python scripts/eval_rhyme.py  # rhyme checker against the labelled pairs in data/labels/rhyme_pairs.csv
+```
+
+The rhyme checker (`src/sintbench/rhyme.py`) converts line endings to phonemes with espeak-ng and compares them from the last stressed vowel, so a phrase can rhyme with a single word ("weet je / Margreetje").
 
 ## References
 
