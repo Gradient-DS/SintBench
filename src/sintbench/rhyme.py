@@ -27,12 +27,13 @@ N_WORDS = 3
 CLITICS = frozenset({"je", "ie", "het", "'t", "t", "'m", "m", "'r", "r", "er", "ze", "we", "me", "de", "'k", "ik"})
 """Unstressed words that can trail the rhyme word ("weet je", "klopt het"); their stress marks are ignored."""
 
-VOWEL_CHARS = frozenset("aɑeɛəiɪoɔuyʏøœʌʊɒæɐɜɘɤ")
+VOWEL_CHARS = frozenset("aɑeɛəiɪoɔuyʏøœɵʌʊɒæɐɜɘɤ")
 SCHWA = "ə"
 STRESS_MARKS = "ˈˌ"
-VOWEL_EQUIVALENTS = {"ɒ": "ɔ", "æ": "ɛ", "ʌ": "ɑ"}
-"""English vowels espeak emits for loanwords ("laptop"), mapped to the nearest Dutch vowel. Diphthongs like ʌʊ are
-separate symbols and are not affected."""
+SYMBOL_EQUIVALENTS = {"ɒ": "ɔ", "æ": "ɛ", "ʌ": "ɑ", "ɔː": "oː", "ɾ": "r"}
+"""Symbols merged before comparing. ɒ, æ and ʌ are English vowels espeak emits for loanwords ("laptop"); ɔː is how
+espeak sometimes writes "oo" before r ("voor" vs "door"); ɾ is a variant r. Diphthongs like ʌʊ are separate symbols
+and are not affected."""
 
 
 class RhymeKind(StrEnum):
@@ -148,7 +149,7 @@ def _parse(ipa: str, n_words: int) -> list[Phone]:
             symbol = token.lstrip(STRESS_MARKS)
             if not symbol:
                 continue
-            symbol = VOWEL_EQUIVALENTS.get(symbol, symbol)
+            symbol = SYMBOL_EQUIVALENTS.get(symbol, symbol)
             index = word_index if aligned else -1
             # Palatalized consonants (tʲ in "Margreetje") are a consonant followed by j for rhyme purposes.
             if symbol.endswith("ʲ"):
@@ -189,14 +190,20 @@ def _rhyme_index(phones: list[Phone], words: tuple[str, ...]) -> int | None:
 
 
 @lru_cache(maxsize=65536)
+def phonemize_words(words: tuple[str, ...]) -> tuple[Phone, ...]:
+    """Phonemize normalized words as one phrase; `Phone.word` indexes into `words`."""
+    if not words:
+        return ()
+    ipa = _backend().phonemize([" ".join(words)], separator=_separator(), strip=True)[0]
+    return tuple(_parse(ipa, len(words)))
+
+
+@lru_cache(maxsize=65536)
 def line_ending(line: str) -> LineEnding:
     """Phonemize the end of a line and locate its rhyme vowel."""
     words = tuple(normalize_words(line)[-N_WORDS:])
-    if not words:
-        return LineEnding(words=(), phones=(), rhyme_index=None)
-    ipa = _backend().phonemize([" ".join(words)], separator=_separator(), strip=True)[0]
-    phones = _parse(ipa, len(words))
-    return LineEnding(words=words, phones=tuple(phones), rhyme_index=_rhyme_index(phones, words))
+    phones = phonemize_words(words)
+    return LineEnding(words=words, phones=phones, rhyme_index=_rhyme_index(list(phones), words))
 
 
 def _edit_distance(a: tuple[str, ...], b: tuple[str, ...]) -> int:
