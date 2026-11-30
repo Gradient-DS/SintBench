@@ -1,0 +1,221 @@
+# SintBench benchmark design
+
+Status: draft plan, nothing implemented yet. This document describes what we measure and why; the README describes how to use the repo.
+
+SintBench is a small, fun benchmark for a blog post, not a research paper. Where rigor and effort pull in different directions, we pick the simpler option and say so in the post.
+
+## 1. Goal
+
+Compare LLMs on writing short Dutch Sinterklaas poems ("surprisegedichten"): the rhyming, lightly roasting poems that go with a gift on 5 December. A good Sinterklaas poem:
+
+- rhymes, in a clear and simple scheme (usually couplets, AABB);
+- is written in the voice of the Sint or a Piet and addresses the recipient directly;
+- uses personal details and anecdotes about the recipient;
+- teases: it points out habits and small failings, sharp enough to sting a little, never cruel;
+- tells a small story that ends at the gift.
+
+The benchmark scores the checkable parts (form, rhyme, constraints) with rule-based metrics, and the subjective parts (humor, creativity, storyline) with LLM judges.
+
+## 2. Related work
+
+- **POEMetric** ([arXiv:2604.03695](https://arxiv.org/abs/2604.03695), April 2026, ICLR 2026). Our main methodological reference. 203 prompts in 7 English fixed forms, 30 LLMs. Ten metrics: rule-based form accuracy (CMUdict for stress and rhyme), lexical diversity (MATTR), and 1–5 Likert judgments by both an LLM judge (Gemini 2.5 Pro) and 7 human experts. Relevant findings: LLMs score high on form and theme but well below humans on creativity, idiosyncrasy and overall quality; judge–human agreement was moderate (Spearman 0.38, weighted kappa 0.36), so we use a judge panel and check it against human ratings.
+- **CCiV** ([arXiv:2602.14081](https://arxiv.org/abs/2602.14081), Feb 2026). Chinese Ci poetry, 17 LLMs. Formal correctness and artistic quality correlate only weakly, which supports reporting form and quality as separate scores.
+
+## 3. Challenge set
+
+About 50 challenges, one YAML record each. Every challenge is a fictional recipient with enough detail to personalize a poem.
+
+### Fields
+
+| Field | Example | Used by |
+| --- | --- | --- |
+| `id` | `sb-017` | all |
+| `recipient` | name, relation to the writer (colleague, partner, child, parent, housemate) | judge: personalization |
+| `traits` | 2–4 habits or anecdotes ("komt altijd te laat op de stand-up", "heeft drie keer dezelfde plant laten doodgaan") | judge: personalization, wit |
+| `gift` | what is in the package, optionally with "hint, don't name it" | rule: gift mentioned / not named |
+| `rhyme_scheme` | `AABB`, `ABAB`, `ABCB`, `AAAA` | rule: rhyme adherence |
+| `lines` | 8, 12 or 16 | rule: line count |
+| `roast_level` | 0 (child-friendly) to 3 (proper roast) | judge: daring calibration |
+| `must_include` | optional words or names that must appear | rule: constraint check |
+| `extra` | optional twist: acrostic, written as Piet, end on a pun | rule or judge |
+
+### Distribution (target 50)
+
+| Category | Count | What it tests |
+| --- | --- | --- |
+| Classic gift poem, AABB, roast 1–2 | 14 | baseline genre competence |
+| Office / colleague roast, roast 2–3 | 8 | wit and daring without crossing the line |
+| Child recipient, roast 0 | 6 | tone control, simple vocabulary |
+| Alternative schemes (ABAB, ABCB, AAAA) | 10 | following an instructed scheme |
+| Hard constraints (must-include words, acrostic, gift as riddle) | 8 | instruction following under rhyme pressure |
+| Long form (16 lines, story with a turn) | 4 | storyline consistency over length |
+
+Challenges are drafted with LLM help and then edited by hand, so no model has seen them. All personal details are fictional.
+
+### Generation protocol
+
+- One fixed system prompt plus the challenge rendered into a fixed user prompt template, in Dutch.
+- Each model writes 3 poems per challenge (150 per model), so we can report variance and measure diversity.
+- Provider default sampling settings. Reasoning models run at their default or medium effort; we record the setting and the token usage. (Several current models, including Claude Opus 5.5, no longer accept a temperature parameter or let you turn thinking off, so "temperature 0 everywhere" is not an option anyway.)
+- Output is the poem only; we strip titles and sign-offs ("Sint & Piet") before scoring but record whether they were present.
+
+## 4. Rule-based metrics
+
+### 4.1 Rhyme adherence (main automatic metric)
+
+We don't count how many lines rhyme. A poem that ignores an ABAB instruction and writes AABB would get full marks for that. Instead we compare the detected rhyme groups with the instructed scheme, pair by pair:
+
+- **Required pairs**: line pairs the scheme says should rhyme (ABAB: lines 1–3 and 2–4). Score = share of these that rhyme, with perfect rhyme counting 1 and near rhyme 0.5.
+- **Forbidden pairs**: line pairs in different scheme groups within a stanza (ABAB: 1–2, 1–4, 2–3, 3–4). Each one that rhymes is a scheme violation. For ABCB, lines 1 and 3 rhyming is reported but only lightly penalized.
+- **Rhyme score** = required-pair score × (1 − share of forbidden pairs that rhyme).
+- **Scheme exact**: a strict yes/no per poem, for the blog ("x% of poems followed the scheme exactly").
+- Rhyming a word with itself ("rijm op hetzelfde woord") counts as no rhyme.
+
+Example: the instruction is ABAB and the poem rhymes AABB. Counting rhyming lines gives 4 out of 4. Our score: 0 of 2 required pairs rhyme, so the score is 0.
+
+#### Detector: own rime matcher
+
+Phonemize the end of each line with [phonemizer](https://pypi.org/project/phonemizer/) and espeak-ng (`language="nl"`), take the rime, and compare. It grades each pair: **perfect** (identical rime), **near** (same stressed vowel, similar ending, such as "boom/boot"), or **none**.
+
+#### Multi-word rhymes
+
+Sinterklaas poems often rhyme a phrase with a single word, for example "…weet je" with "…Margreetje", or "…klopt het" with "…gestopt het". Comparing only the last word fails on these, because the last word ("je", "het") is unstressed.
+
+Rather than adding more and more words until something matches, the rime matcher works from a rule:
+
+1. Phonemize the last three words of the line as one phrase, so word boundaries don't matter.
+2. Find the **last stressed vowel** in that phrase. Unstressed clitics at the end ("je", "het", "'m", "'r", "er", "ze", "we") carry no stress, so the search naturally moves back to the word before them. We keep a short clitic list because espeak sometimes stresses these words.
+3. The **rime** is everything from that vowel to the end of the line: "weet je" and "Margreetje" both give /eːtjə/, so they rhyme.
+4. Optionally, keep comparing syllables further back to measure rhyme richness ("rijk rijm"), as a bonus statistic and not part of the score.
+
+This handles one-word-against-phrase and phrase-against-phrase the same way.
+
+#### Why not rhymetagger
+
+[rhymetagger](https://github.com/versotym/rhymetagger) was the first candidate. Testing it on 2026-11-30 turned up these problems:
+
+- **No Dutch model.** The PyPI package ships models for cs, de, en, es, fr, it, pt, ru and sl. The repo description mentions Dutch, but no `nl` model is included. We would have to train one on a corpus of Dutch rhymed poetry.
+- **Last word only.** It takes the final word of each line, so multi-word rhymes ("weet je / Margreetje") are missed.
+- **Spelling fallback.** When the phonetic score finds no match, it falls back to comparing spelling n-grams. In Dutch that risks matching the many words ending in "-en" ("lopen/zitten").
+- **Same transcription.** It calls espeak-ng too, so it isn't an independent second opinion on the transcription step.
+
+It doesn't "always match": a line without a match gets `None` in output format 3, and a pair has to score above 0.95 to count. The risk is false positives from the problems above, not matching by design. It stays an option if the rime matcher disappoints and we find a Dutch training corpus, such as public-domain poetry from DBNL.
+
+#### Validating the detector
+
+First implementation task: hand-label about 200 line-end pairs, including the hard cases and plenty of negatives:
+
+- multi-word rhymes ("weet je / Margreetje");
+- schwa endings that do and don't rhyme ("lopen/kopen" vs "lopen/zitten");
+- same vowel, different consonant ("boom/boot", labelled near rhyme);
+- eye rhymes and suffixes ("-lijk", "-heid"), English loanwords, names.
+
+Report precision and recall separately, so we can see whether the detector is too eager or too strict. Two cheap controls on top:
+
+- **Shuffled lines**: build fake poems from lines of different real poems. The rhyme rate the detector finds there is its false-positive baseline.
+- **LLM rhyme check**: ask a model to mark which line endings rhyme, as a third opinion on the disagreements.
+
+### 4.2 Form and constraints
+
+- **Line count** matches `lines` (stanza breaks ignored).
+- **Meter regularity**: Sinterklaas verse is loose (roughly 4 stresses per line), so we don't check strict meter. We report the spread of syllable counts across lines; very uneven lines read badly when read aloud.
+- **Must-include** words present (case-insensitive, allowing inflected forms).
+- **Gift handling**: gift referenced; when the challenge says "don't name it", the literal gift word must not appear.
+- **Language**: the poem is in Dutch (language ID on the full text).
+
+### 4.3 Diversity
+
+- **Lexical diversity**: MATTR per poem, as in POEMetric.
+- **Cross-poem repetition**: per model, average similarity between its poems for different challenges (embedding cosine), plus how often stock openers appear ("Sinterklaas zat in zijn boek te lezen", "Sint en Piet hebben…"). This catches models that write the same poem every time with the names swapped, and makes a good chart for the blog.
+
+## 5. LLM-as-a-judge metrics
+
+Each judged dimension uses a 1–5 scale with written anchors for 1, 3 and 5. The judge sees the challenge and the poem, writes a short justification first, then outputs JSON with one score per dimension.
+
+| Dimension | Question for the judge |
+| --- | --- |
+| **Creativiteit** (creativity) | Are the images, jokes and rhyme choices surprising, or predictable and stock? |
+| **Verhaallijn** (storyline consistency) | Is there one line of thought from opening to gift, without contradictions or lines that exist only for the rhyme? |
+| **Humor** (wit) | Is it actually funny: wordplay, timing, a punchline that lands? |
+| **Durf** (daring, calibrated) | Does the teasing match the requested `roast_level`? A 3 asks for real bite while staying affectionate; a 0 should not tease at all. Both "too tame" and "too mean" score lower. |
+| **Persoonlijk** (personalization) | Are the given traits used in a specific, meaningful way, or just listed? |
+| **Natuurlijk Nederlands** (fluency) | Does it read as natural Dutch, or is word order bent to force a rhyme ("rijmdwang")? |
+
+Six is the maximum; if early results show two dimensions are highly correlated (likely Humor and Creativiteit), we merge them.
+
+### Judge setup
+
+- **Panel of three judges**: two frontier models from different providers plus the strongest open-weight model, averaged. A judge doesn't score poems from its own model family in the headline score; we report self-judgment separately, which is a nice side finding for the post.
+- **Blind**: the judge doesn't see which model wrote the poem.
+- **Fixed, versioned judge prompts**; all judge outputs cached so we can recompute scores without new calls.
+- **Human check, kept small**: one person (the author) rates about 40 poems, spread over models and categories, on the same rubric. Roughly 2 minutes per poem, so about 80 minutes in total. With one rater this is a sanity check, not a validation study: we report the correlation per dimension, and drop or rework a dimension if the judges clearly disagree with the human.
+- **Pairwise round (optional, phase 6)**: for a sample of challenges, show a judge two poems for the same challenge and ask which is better (both orders, to cancel position bias). Aggregate with Bradley-Terry into a ranking. Pairwise judging is often more reliable than absolute scores for humor, and "head-to-head" results are fun to show.
+
+## 6. Models
+
+Final selection is the author's; this is the starting proposal. All models go through Gradient's own LiteLLM gateway, so adding a model is a config line.
+
+| Group | Candidates | Why |
+| --- | --- | --- |
+| Frontier | Claude Opus 5.5, OpenAI's current flagship, Google's current Gemini Pro | the reference point readers will look for |
+| Open weight, large | Mistral Large 4, GLM (latest), Qwen (latest large), DeepSeek (latest), Kimi | the platform's main story: how close does open weight get? |
+| Open weight, small | one or two models in the 7–30B range | can a model you run yourself write a decent poem? |
+| European / Dutch-focused | EuroLLM or another Dutch-tuned model, if available on the gateway | Dutch is a smaller language; does focused training help? |
+
+Exact versions are pinned in config at run time and listed in the post. Judges: Claude Opus 5.5, Gemini, and the best-scoring open-weight model from a pilot run (decided before the full run, so the choice isn't influenced by the final results).
+
+## 7. Budget estimate
+
+Assumptions: 15 models, 150 poems each (2,250 poems). Frontier models priced around $4–5 per million input tokens and $20–30 per million output tokens (Claude Opus 5.5: $4 / $20; other providers' prices to be checked). Open-weight models served through our own gateway cost little to nothing per token. Reasoning tokens are billed as output and dominate.
+
+| Item | Tokens | Cost |
+| --- | --- | --- |
+| Generation, per frontier model | 150 × (~700 in, ~300 poem + ~1,500 reasoning out) ≈ 0.1M in, 0.3M out | ~$6–10 |
+| Generation, 3 frontier models | | ~$20–30 |
+| Generation, 12 open-weight models | | ~$0–20 |
+| Judging, per frontier judge | 2,250 × (~1,500 in, ~1,600 out incl. reasoning) ≈ 3.4M in, 3.6M out | ~$85–120 |
+| Judging, 2 frontier judges + 1 open-weight judge | | ~$170–250 |
+| Pairwise round, sampled (~2,000 comparisons per frontier judge) | ≈ 4M in, 3M out per judge | ~$75–100 per judge |
+| **One full run including pairwise** | | **~$350–500** |
+
+That leaves room within a $1,000–2,000 budget for a pilot run, iterating on the judge prompt, and one or two reruns. The main ways to save money if needed: lower reasoning effort for the judges, judge each poem once instead of per sample, or drop the pairwise round. A full round-robin pairwise (every model against every other on every challenge) would cost several times more and isn't needed.
+
+## 8. Implementation sketch
+
+Python with uv and ruff. Planned layout:
+
+```text
+challenges/            challenge definitions (YAML)
+src/sintbench/
+  generate.py          call models via LiteLLM, cache raw outputs
+  rhyme.py             phonemes, rime extraction, scheme matching
+  metrics.py           form, constraints, diversity
+  judge.py             judge prompts, panel, parsing
+  report.py            aggregate, bootstrap, charts for the post
+data/labels/           hand-labelled rhyme pairs, human ratings
+results/               generated poems and scores (JSONL), per run
+```
+
+Every run is keyed by model, prompt version and sample index, and results are cached, so judges and metrics can be rerun without regenerating poems. Token usage and cost are logged per call so we can check the budget as we go.
+
+## 9. Reporting
+
+- Two headline numbers per model, not one: **Vorm** (form: rule-based, 0–100) and **Kwaliteit** (quality: mean judge score rescaled to 0–100). Following CCiV, form and quality don't move together, so a blend hides information. A combined score can still be shown for the "who wins" headline.
+- Per-dimension and per-category breakdown (child poems vs. roasts, AABB vs. other schemes).
+- 95% confidence intervals by bootstrapping over challenges, so we don't over-read small differences.
+- Cost per poem.
+- For the blog: the best and worst poems, the most daring roast that still stayed friendly, the stock opener hall of fame, and how often the judges agreed with the human.
+
+## 10. Phases
+
+1. **Rhyme spike**: label ~200 Dutch pairs, build the rime matcher, measure precision and recall.
+2. **Challenges**: write the 50 challenges and the generation prompt.
+3. **Generation**: pipeline plus a pilot run on 4–5 models (also used to pick the open-weight judge).
+4. **Automatic metrics**: rhyme, form, constraints, diversity.
+5. **Judges**: rubric, panel, human check on ~40 poems.
+6. **Full run and report**: all models, optional pairwise round, charts and blog post.
+
+## 11. Open questions
+
+- Final model list, and whether a Dutch-focused model is available on the gateway.
+- Do we publish the challenges and all generated poems with the post? (Probably yes; it's a fun read. Contamination doesn't matter much for a one-off blog.)
