@@ -19,14 +19,16 @@ Each model writes poems for 50 challenges. A challenge describes a fictional rec
 ## Layout
 
 ```text
-benchmark/       what defines a run: challenges.yaml, models.yaml (contestants, judges)
+benchmark/       what defines a run: challenges.yaml, models.yaml (contestants, judges),
+                 human_sources.yaml (where the human reference poems come from; no poem text)
 src/sintbench/
   rules/         rule-based scores: rhyme, rhyme scheme, line length
   judges/        LLM judges: rubric, prompts, running the panel
   llm/           calling models through the LiteLLM gateway: client, cache, concurrency
+  human/         human reference poems from the web: fetching (cached, Wayback), parsing, filters
   ...            challenges, models, scoring, costs, plots, paths
 scripts/bench/   steps of a run (need the gateway)
-scripts/dev/     tools to check the benchmark itself (offline)
+scripts/dev/     tools to check the benchmark itself (offline, except scrape_human_poems)
 notebooks/       inspect poems, scores and judge verdicts
 data/labels/     hand-labelled rhyme pairs
 tests/           mirrors src/sintbench/
@@ -46,7 +48,11 @@ uv run pytest --cov              # tests with coverage
 uv run python scripts/dev/eval_rhyme.py              # rhyme checker against the labelled pairs
 uv run python scripts/dev/check_challenges.py        # validate the challenges
 uv run python scripts/dev/check_challenges.py sb-001 # show the prompt for one challenge
+uv run python scripts/dev/scrape_human_poems.py      # human reference poems -> data/private/human_poems.json
+uv run python scripts/dev/score_poems.py data/private/human_poems.json  # their rhyme and length scores
 ```
+
+The human reference set holds real Sinterklaas poems from the web, dated before 2022-12-01 so they predate ChatGPT. They are copyrighted, so they stay in `data/private/`: only the scraper and the source list are committed. See [docs/benchmark-design.md](docs/benchmark-design.md) §5.1.
 
 CI runs the tests with coverage (at least 95%), and the org's security scans: gitleaks, Bandit, pip-audit on `uv.lock` and the pre-commit hooks.
 

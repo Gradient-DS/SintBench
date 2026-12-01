@@ -2,7 +2,8 @@
 
 Usage: uv run python scripts/dev/score_poems.py data/private/own_poems.json [--scheme AABB] [--max-diff 3]
 
-The JSON has a "poems" list; each poem has "text" and optionally "recipient" and "title".
+The JSON has a "poems" list; each poem has "text" and optionally "recipient", "title" and "scheme" (AABB, ABAB, ABCB,
+AAAA; overrides --scheme for that poem, as in data/private/human_poems.json).
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from sintbench.human.clean import SCHEMES
 from sintbench.rules import score_rules
 from sintbench.rules.length import MAX_SYLLABLE_DIFF, LengthBalance
 from sintbench.rules.scheme import SchemeScore
@@ -49,8 +51,9 @@ def main() -> None:
     poems = json.loads(args.path.read_text(encoding="utf-8"))["poems"]
     results = []
     for poem in poems:
-        name = poem.get("recipient") or poem.get("title") or "?"
-        rules = score_rules(poem["text"], args.scheme, args.max_diff)
+        name = poem.get("recipient") or poem.get("title") or poem.get("id") or "?"
+        scheme = SCHEMES.get(poem.get("scheme"), args.scheme)
+        rules = score_rules(poem["text"], scheme, args.max_diff)
         results.append((name, rules.rhyme, rules.length))
         _report(name, rules.rhyme, rules.length)
 

@@ -149,7 +149,17 @@ Six is the maximum; if early results show two dimensions are highly correlated (
 - **Blind**: the judge doesn't see which model wrote the poem.
 - **Fixed, versioned judge prompts** (`PROMPT_VERSION`), with rubric and answers in English and the poem in Dutch. The judge answers in JSON with a reason before each score; an unparseable answer is asked again once. All judge outputs are cached on disk, so we can recompute scores without new calls.
 - **Human check, kept small**: one person (the author) rates about 40 poems, spread over models and categories, on the same rubric. Roughly 2 minutes per poem, so about 80 minutes in total. With one rater this is a sanity check, not a validation study: we report the correlation per dimension, and drop or rework a dimension if the judges clearly disagree with the human.
+- **Human reference set**: real Sinterklaas poems scraped from the web, see §5.1.
 - **Pairwise round (optional, phase 6)**: for a sample of challenges, show a judge two poems for the same challenge and ask which is better (both orders, to cancel position bias). Aggregate with Bradley-Terry into a ranking. Pairwise judging is often more reliable than absolute scores for humor, and "head-to-head" results are fun to show.
+
+### 5.1 Human reference set
+
+To put model scores next to people, we scrape real, human-written surprisegedichten from the web (`benchmark/human_sources.yaml`, `scripts/dev/scrape_human_poems.py`). They serve three purposes: a "Humans" row in the results (same rules and judges), a judge sanity check (do judges rate real poems sensibly), and style statistics for the post (openers, schemes, length).
+
+- **Human-only by date**: a poem counts only if it is dated before 2022-12-01 (ChatGPT's launch), by its publication date or by a Wayback Machine capture before that day. Undated poems are dropped.
+- **Automatic filters**: no fill-in templates ("[naam]"), 6–60 lines, Dutch, Sinterklaas vocabulary, and a best-fitting scheme (AABB, ABAB, ABCB or AAAA) with rhyme score ≥ 0.5; near-duplicates (poems copied between sites) are dropped, keeping the earliest. Then a hand skim; manual decisions are stored per poem and survive a re-scrape.
+- **Private**: the poems are copyrighted and may name real people, so the texts stay in the gitignored `data/private/human_poems.json`. Only the scraper and the source list are committed; the post quotes at most a line or two.
+- **Bias to report**: web poems are a selection (people post the poems they're proud of, sites post "examples"), and to judge them we derive a challenge from each poem afterwards, which flatters the "Persoonlijk" score.
 
 ## 6. Models
 
@@ -197,6 +207,7 @@ Python with uv and ruff. Layout:
 benchmark/             challenges.yaml, models.yaml: what defines a run
 src/sintbench/
   rules/               rhyme (phonemes, rime matching), scheme scoring, line-length balance
+  human/               scraping the human reference set: fetch (cache, Wayback), parse, filters
   judges/              rubric and prompts, running the panel, parsing verdicts
   llm/                 LiteLLM client, answer cache, concurrency
   challenges.py        challenge model, prompt rendering
