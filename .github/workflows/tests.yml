@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # coverage badge, stored on the python-coverage-comment-action-data branch (push to main)
+      pull-requests: write # coverage comment on the PR
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      # --locked fails when uv.lock no longer matches pyproject.toml, instead of relocking.
+      # espeak-ng comes with the espeakng-loader wheel: no system packages needed.
+      - name: Install
+        run: uv sync --locked
+
+      # Fails below the coverage threshold in pyproject.toml ([tool.coverage.report] fail_under).
+      - name: Tests with coverage
+        run: uv run pytest --cov
+
+      - name: Coverage comment and badge
+        if: ${{ !cancelled() }}
+        uses: py-cov-action/python-coverage-comment-action@07249dd712cd2464873eb8a59a24f97fd281e76f # v4.6
+        with:
+          GITHUB_TOKEN: ${{ github.token }}

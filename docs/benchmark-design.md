@@ -55,7 +55,7 @@ Challenges are drafted with LLM help and then edited by hand, so no model has se
 ### Generation protocol
 
 - One fixed system prompt plus the challenge rendered into a fixed user prompt template, in Dutch.
-- Each model writes 3 poems per challenge (150 per model), so we can report variance and measure diversity.
+- Each model writes 1 poem per challenge (50 per model). Uncertainty is reported over the challenges (bootstrap intervals); diversity compares a model's poems across challenges. Three samples per challenge would let us measure a model's consistency on one assignment, but triple the judging cost, which dominates a run.
 - Provider default sampling settings. Reasoning models run at their default or medium effort; we record the setting and the token usage. (Several current models, including Claude Opus 5.5, no longer accept a temperature parameter or let you turn thinking off, so "temperature 0 everywhere" is not an option anyway.)
 - Output is the poem only; we strip titles and sign-offs ("Sint & Piet") before scoring but record whether they were present.
 
@@ -130,7 +130,11 @@ Report precision and recall separately, so we can see whether the detector is to
 
 ## 5. LLM-as-a-judge metrics
 
-Each judged dimension uses a 1–5 scale with written anchors for 1, 3 and 5. The judge sees the challenge and the poem, writes a short justification first, then outputs JSON with one score per dimension.
+Each judged dimension uses a 1–5 scale with a written anchor for every score. The judge sees the challenge and the poem, writes a short justification first, then outputs JSON with one score per dimension.
+
+**Calibration (`judge-v2`).** LLM judges tend to bunch their ratings in the middle of a scale (central tendency, score compression; e.g. [arXiv:2609.29769](https://arxiv.org/abs/2609.29769), [arXiv:2509.24678](https://arxiv.org/abs/2509.24678)). The levers the literature names are the scale and its anchors rather than reshaping scores afterwards ([arXiv:2601.03444](https://arxiv.org/abs/2601.03444)). So v2 anchors all five scores (v1 anchored 1, 3 and 5) and defines the middle explicitly: 3 is a typical, decent pakjesavond poem, 4 is good, 5 is excellent and "not reserved for a flawless poem". Tested on 9 human poems and 12 generated poems from weak and strong models, v2 ranks poems the same as v1 (rank correlation 0.95–0.98) with slightly fewer 3s. The judges already use the whole scale when quality differs: generated poems got panel means from 1.6 (Ministral 3 14B) to 4.2 (Fable 5.2). Scores of similar human poems bunching around 3 is mostly real.
+
+**No normalisation.** Scores are not rescaled afterwards (e.g. so the best model's mean becomes 5): that would make every score depend on the lineup, give the best model a 5 by construction, and break the absolute comparison with human poems. Readability is a matter for the charts (fitted axes, ranks next to scores). A per-judge leniency offset may be worth checking after the full run, since family exclusion means not every poem has the same judges.
 
 | Dimension | Question for the judge |
 | --- | --- |
@@ -145,15 +149,25 @@ Six is the maximum; if early results show two dimensions are highly correlated (
 
 ### Judge setup
 
-- **Panel of three judges**: two frontier models from different providers plus the strongest open-weight model, averaged. A judge doesn't score poems from its own model family in the headline score; we report self-judgment separately, which is a nice side finding for the post.
+- **Panel of five judges**, each from a different provider, averaged: Claude Sonnet 5.5 (Anthropic), GPT-6.2 Sol (OpenAI), Gemini 4 Argon (Google), Mistral Large 4 (Mistral) and GLM-5.3 (Z.ai) (`judges` in `benchmark/models.yaml`). On six of our own poems, Sonnet 5.5 and Sol scored within ~0.3 points of Opus 5.5 and GPT-6.2 Astra at a half and a quarter of the price; Gemini 3.8 Flash was too lenient. Verdicts are capped at 4k output tokens, 12k for Mistral and GLM, which reason at length (up to ~9k tokens). A judge doesn't score poems from its own model family in the headline score; we report self-judgment separately, which is a nice side finding for the post.
 - **Blind**: the judge doesn't see which model wrote the poem.
-- **Fixed, versioned judge prompts**; all judge outputs cached so we can recompute scores without new calls.
+- **Fixed, versioned judge prompts** (`PROMPT_VERSION`), with rubric and answers in English and the poem in Dutch. The judge answers in JSON with a reason before each score; an unparseable or empty answer is asked again, up to three attempts in all. All judge outputs are cached on disk, so we can recompute scores without new calls.
 - **Human check, kept small**: one person (the author) rates about 40 poems, spread over models and categories, on the same rubric. Roughly 2 minutes per poem, so about 80 minutes in total. With one rater this is a sanity check, not a validation study: we report the correlation per dimension, and drop or rework a dimension if the judges clearly disagree with the human.
+- **Human reference set**: real Sinterklaas poems scraped from the web, see §5.1.
 - **Pairwise round (optional, phase 6)**: for a sample of challenges, show a judge two poems for the same challenge and ask which is better (both orders, to cancel position bias). Aggregate with Bradley-Terry into a ranking. Pairwise judging is often more reliable than absolute scores for humor, and "head-to-head" results are fun to show.
+
+### 5.1 Human reference set
+
+To put model scores next to people, we scrape real, human-written surprisegedichten from the web (`benchmark/human_sources.yaml`, `scripts/dev/scrape_human_poems.py`). They serve three purposes: a "Humans" row in the results (same rules and judges), a judge sanity check (do judges rate real poems sensibly), and style statistics for the post (openers, schemes, length).
+
+- **Human-only by date**: a poem counts only if it is dated before 2022-12-01 (ChatGPT's launch), by its publication date or by a Wayback Machine capture before that day. Undated poems are dropped.
+- **Automatic filters**: no fill-in templates ("[naam]"), 6–60 lines, Dutch, Sinterklaas vocabulary, and a best-fitting scheme (AABB, ABAB, ABCB or AAAA) with rhyme score ≥ 0.5; near-duplicates (poems copied between sites) are dropped, keeping the earliest. Then a hand skim; manual decisions are stored per poem and survive a re-scrape.
+- **Private**: the poems are copyrighted and may name real people, so the texts stay in the gitignored `data/private/human_poems.json`. Only the scraper and the source list are committed; the post quotes at most a line or two.
+- **Bias to report**: web poems are a selection (people post the poems they're proud of, sites post "examples"), and to judge them we derive a challenge from each poem afterwards, which flatters the "Persoonlijk" score.
 
 ## 6. Models
 
-Final selection is the author's; this is the starting proposal. All models go through Gradient's own LiteLLM gateway, so adding a model is a config line.
+Final selection is the author's; this is the starting proposal. Models go through Gradient's own LiteLLM gateway, or directly to a provider's API for models the gateway doesn't offer (a `provider:` prefix on the name, e.g. `anthropic:claude-opus-5-5`). Either way, adding a model is a config line.
 
 | Group | Candidates | Why |
 | --- | --- | --- |
@@ -162,7 +176,7 @@ Final selection is the author's; this is the starting proposal. All models go th
 | Open weight, small | one or two models in the 7–30B range | can a model you run yourself write a decent poem? |
 | European / Dutch-focused | EuroLLM or another Dutch-tuned model, if available on the gateway | Dutch is a smaller language; does focused training help? |
 
-Exact versions are pinned in config at run time and listed in the post. Judges: Claude Opus 5.5, Gemini, and the best-scoring open-weight model from a pilot run (decided before the full run, so the choice isn't influenced by the final results).
+Exact versions are pinned in config at run time and listed in the post. Judges: see §5. Anthropic and OpenAI judges are called directly with provider keys, since their current models aren't on the gateway.
 
 ## 7. Budget estimate
 
@@ -180,18 +194,31 @@ Assumptions: 15 models, 150 poems each (2,250 poems). Frontier models priced aro
 
 That leaves room within a $1,000–2,000 budget for a pilot run, iterating on the judge prompt, and one or two reruns. The main ways to save money if needed: lower reasoning effort for the judges, judge each poem once instead of per sample, or drop the pairwise round. A full round-robin pairwise (every model against every other on every challenge) would cost several times more and isn't needed.
 
+### Checking the estimate
+
+`scripts/bench/estimate_cost.py` computes the numbers from the actual lineup (`benchmark/models.yaml`), the 50 challenges and the gateway's prices. It gives two figures:
+
+- **Upper bound**: every call uses its full output cap (16k tokens for a poem; 4k for a verdict, 12k for judges that reason at length), every judge call takes all three attempts, and input is counted pessimistically. It can't be exceeded as long as failed requests aren't billed.
+- **Expected**: the mean output tokens each model actually used in earlier calls.
+
+First observations change the judging estimate above: reasoning judges use 3–7.5k output tokens per verdict, not ~1,600. Judging, not generation, is where the money goes, so that's where to cut if needed: lower the judges' reasoning effort or output cap, judge one sample per challenge instead of three (done: one poem per challenge), or use a smaller panel for the full set.
+
 ## 8. Implementation sketch
 
-Python with uv and ruff. Planned layout:
+Python with uv and ruff. Layout:
 
 ```text
-challenges/            challenge definitions (YAML)
+benchmark/             challenges.yaml, models.yaml: what defines a run
 src/sintbench/
-  generate.py          call models via LiteLLM, cache raw outputs
-  rhyme.py             phonemes, rime extraction, scheme matching
-  metrics.py           form, constraints, diversity
-  judge.py             judge prompts, panel, parsing
-  report.py            aggregate, bootstrap, charts for the post
+  rules/               rhyme (phonemes, rime matching), scheme scoring, line-length balance
+  human/               scraping the human reference set: fetch (cache, Wayback), parse, filters
+  judges/              rubric and prompts, running the panel, parsing verdicts
+  llm/                 LiteLLM client, answer cache, concurrency
+  challenges.py        challenge model, prompt rendering
+  scoring.py           final score per poem
+  costs.py             run cost estimate
+scripts/bench/         steps of a run; still to add: generate, judge, report
+scripts/dev/           tools to check the benchmark itself
 data/labels/           hand-labelled rhyme pairs, human ratings
 results/               generated poems and scores (JSONL), per run
 ```

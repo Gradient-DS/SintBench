@@ -27,15 +27,18 @@ N_WORDS = 3
 CLITICS = frozenset({"je", "ie", "het", "'t", "t", "'m", "m", "'r", "r", "er", "ze", "we", "me", "de", "'k", "ik"})
 """Unstressed words that can trail the rhyme word ("weet je", "klopt het"); their stress marks are ignored."""
 
-VOWEL_CHARS = frozenset("aɑeɛəiɪoɔuyʏøœʌʊɒæɐɜɘɤ")
+VOWEL_CHARS = frozenset("aɑeɛəiɪoɔuyʏøœɵʌʊɒæɐɜɘɤ")
 SCHWA = "ə"
 STRESS_MARKS = "ˈˌ"
-VOWEL_EQUIVALENTS = {"ɒ": "ɔ", "æ": "ɛ", "ʌ": "ɑ"}
-"""English vowels espeak emits for loanwords ("laptop"), mapped to the nearest Dutch vowel. Diphthongs like ʌʊ are
-separate symbols and are not affected."""
+SYMBOL_EQUIVALENTS = {"ɒ": "ɔ", "æ": "ɛ", "ʌ": "ɑ", "ɔː": "oː", "ɾ": "r"}
+"""Symbols merged before comparing. ɒ, æ and ʌ are English vowels espeak emits for loanwords ("laptop"); ɔː is how
+espeak sometimes writes "oo" before r ("voor" vs "door"); ɾ is a variant r. Diphthongs like ʌʊ are separate symbols
+and are not affected."""
 
 
 class RhymeKind(StrEnum):
+    """How the ends of two lines rhyme."""
+
     PERFECT = "perfect"
     NEAR = "near"
     IDENTICAL = "identical"
@@ -49,6 +52,8 @@ class RhymeKind(StrEnum):
 
 @dataclass(frozen=True)
 class Phone:
+    """One phoneme from espeak's transcription, without its stress mark."""
+
     symbol: str
     stressed: bool
     word: int
@@ -56,15 +61,19 @@ class Phone:
 
     @property
     def is_vowel(self) -> bool:
+        """Judged by the first symbol, so diphthongs and long vowels count; includes schwa."""
         return self.symbol[0] in VOWEL_CHARS
 
     @property
     def is_full_vowel(self) -> bool:
+        """A vowel other than schwa; preferred as the rhyme vowel."""
         return self.is_vowel and self.symbol != SCHWA
 
 
 @dataclass(frozen=True)
 class LineEnding:
+    """The phonemized last `N_WORDS` words of a line, with its rhyme vowel located."""
+
     words: tuple[str, ...]
     phones: tuple[Phone, ...]
     rhyme_index: int | None
@@ -72,12 +81,14 @@ class LineEnding:
 
     @property
     def rime(self) -> tuple[str, ...]:
+        """Symbols from the rhyme vowel to the end of the line; empty when the line has no vowel."""
         if self.rhyme_index is None:
             return ()
         return tuple(p.symbol for p in self.phones[self.rhyme_index :])
 
     @property
     def symbols(self) -> tuple[str, ...]:
+        """Symbols of the whole ending, without stress marks."""
         return tuple(p.symbol for p in self.phones)
 
     @property
@@ -90,6 +101,7 @@ class LineEnding:
 
     @property
     def ipa(self) -> str:
+        """Readable transcription: stress marks, a space between words and the rime in brackets."""
         parts = []
         for i, p in enumerate(self.phones):
             if i and p.word != self.phones[i - 1].word:
@@ -102,6 +114,8 @@ class LineEnding:
 
 @dataclass(frozen=True)
 class RhymeResult:
+    """How two lines rhyme, with both endings kept for inspection."""
+
     kind: RhymeKind
     a: LineEnding
     b: LineEnding
@@ -110,6 +124,7 @@ class RhymeResult:
 
     @property
     def rhymes(self) -> bool:
+        """Perfect or near rhyme."""
         return self.kind.rhymes
 
 
@@ -148,7 +163,7 @@ def _parse(ipa: str, n_words: int) -> list[Phone]:
             symbol = token.lstrip(STRESS_MARKS)
             if not symbol:
                 continue
-            symbol = VOWEL_EQUIVALENTS.get(symbol, symbol)
+            symbol = SYMBOL_EQUIVALENTS.get(symbol, symbol)
             index = word_index if aligned else -1
             # Palatalized consonants (tʲ in "Margreetje") are a consonant followed by j for rhyme purposes.
             if symbol.endswith("ʲ"):
@@ -160,7 +175,7 @@ def _parse(ipa: str, n_words: int) -> list[Phone]:
 
 
 def _normalize_ee_before_r(phones: list[Phone]) -> list[Phone]:
-    """espeak writes "ee" before r as ɪː, ɪ or eː depending on context ("gireert", "gesubsidieerd"); unify to eː.
+    """Unify "ee" before r to eː; espeak writes it as ɪː, ɪ or eː depending on context ("gireert", "gesubsidieerd").
 
     A real short i before r ("Kirsten") is rare in Dutch, so the occasional wrong merge is the cheaper error.
     """
@@ -189,14 +204,20 @@ def _rhyme_index(phones: list[Phone], words: tuple[str, ...]) -> int | None:
 
 
 @lru_cache(maxsize=65536)
+def phonemize_words(words: tuple[str, ...]) -> tuple[Phone, ...]:
+    """Phonemize normalized words as one phrase; `Phone.word` indexes into `words`."""
+    if not words:
+        return ()
+    ipa = _backend().phonemize([" ".join(words)], separator=_separator(), strip=True)[0]
+    return tuple(_parse(ipa, len(words)))
+
+
+@lru_cache(maxsize=65536)
 def line_ending(line: str) -> LineEnding:
     """Phonemize the end of a line and locate its rhyme vowel."""
     words = tuple(normalize_words(line)[-N_WORDS:])
-    if not words:
-        return LineEnding(words=(), phones=(), rhyme_index=None)
-    ipa = _backend().phonemize([" ".join(words)], separator=_separator(), strip=True)[0]
-    phones = _parse(ipa, len(words))
-    return LineEnding(words=words, phones=tuple(phones), rhyme_index=_rhyme_index(phones, words))
+    phones = phonemize_words(words)
+    return LineEnding(words=words, phones=phones, rhyme_index=_rhyme_index(list(phones), words))
 
 
 def _edit_distance(a: tuple[str, ...], b: tuple[str, ...]) -> int:

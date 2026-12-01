@@ -1,0 +1,614 @@
+# SintBench challenges. All recipients and details are fictional.
+#
+# Fields (see docs/benchmark-design.md §3 and src/sintbench/challenges.py):
+#   id            sb-001 ... sb-050
+#   category      classic | office | child | scheme | constraint | long
+#   recipient     name, relation (to the writer, Dutch), age (children only)
+#   traits        2-4 habits or anecdotes
+#   gift          item; hide: true means hint at it but never name it (then item is the one word the poem must avoid)
+#   rhyme_scheme  AABB, ABAB, ABCB, AAAA (letters that occur once, like A and C in ABCB, are free lines)
+#   lines         total lines; a multiple of the scheme length
+#   roast_level   0 child-friendly, 1 light teasing, 2 proper teasing, 3 roast
+#   must_include  optional words that must appear literally
+#   acrostic      optional word spelled by the first letters of the lines
+#   extra         optional twist, added to the prompt as is
+#
+# Validate with: uv run python scripts/dev/check_challenges.py
+
+# --- Classic gift poems: AABB, roast 1-2 (14) --------------------------------------------------------------------
+
+- id: sb-001
+  category: classic
+  recipient: {name: Sanne, relation: collega}
+  traits:
+    - komt elke ochtend te laat op de stand-up
+    - heeft al drie keer dezelfde plant laten doodgaan
+  gift: {item: wekker, hide: true}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+
+- id: sb-002
+  category: classic
+  recipient: {name: Ruben, relation: broer}
+  traits:
+    - zegt elk jaar dat hij gaat hardlopen en koopt dan alleen nieuwe schoenen
+    - eet chips met stokjes zodat zijn controller schoon blijft
+    - heeft een mening over elke voetbalwedstrijd die hij niet gezien heeft
+  gift: {item: sportsokken}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-003
+  category: classic
+  recipient: {name: Ingrid, relation: moeder}
+  traits:
+    - belt altijd net als je aan tafel zit
+    - stuurt elke ochtend een 'goedemorgen'-gif in de familie-app
+    - zet de verwarming op 23 graden en klaagt over de energierekening
+  gift: {item: een warm vest}
+  rhyme_scheme: AABB
+  lines: 12
+  roast_level: 1
+
+- id: sb-004
+  category: classic
+  recipient: {name: Joost, relation: vader}
+  traits:
+    - vertelt elke verjaardag hetzelfde verhaal over zijn diensttijd
+    - laat de navigatie aanstaan maar rijdt toch zijn eigen route
+    - gaat elke zaterdag naar de bouwmarkt en komt terug met iets wat hij niet nodig had
+  gift: {item: een gereedschapskist}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-005
+  category: classic
+  recipient: {name: Femke, relation: zus}
+  traits:
+    - heeft 4000 ongelezen mails
+    - begint elke maand aan een nieuwe hobby en stopt na twee weken
+    - neemt foto's van haar eten voordat iemand mag beginnen
+  gift: {item: een haakpakket}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-006
+  category: classic
+  recipient: {name: Wim, relation: opa}
+  traits:
+    - leest de krant van voor naar achter, inclusief de overlijdensberichten
+    - vindt dat alles vroeger beter was, behalve de televisie
+    - wint elk potje klaverjassen en vertelt het daarna aan iedereen
+  gift: {item: een vergrootglas}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+
+- id: sb-007
+  category: classic
+  recipient: {name: Lotte, relation: beste vriendin}
+  traits:
+    - is altijd 'over vijf minuten' ergens, en dat duurt dan een half uur
+    - heeft drie verschillende appjes voor haar planning en gebruikt er geen
+  gift: {item: een agenda}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-008
+  category: classic
+  recipient: {name: Kees, relation: buurman}
+  traits:
+    - maait zijn gazon elke zaterdag om acht uur 's ochtends
+    - weet alles van iedereen in de straat
+    - heeft een kerstverlichting die vanaf de snelweg te zien is
+  gift: {item: oordopjes}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-009
+  category: classic
+  recipient: {name: Daan, relation: huisgenoot}
+  traits:
+    - laat zijn afwas staan 'om te weken', soms een week lang
+    - zingt onder de douche, altijd hetzelfde nummer
+    - eet stiekem andermans hagelslag
+  gift: {item: een afwasborstel}
+  rhyme_scheme: AABB
+  lines: 12
+  roast_level: 2
+
+- id: sb-010
+  category: classic
+  recipient: {name: Marloes, relation: schoonmoeder}
+  traits:
+    - neemt altijd zelf een taart mee 'voor het geval dat'
+    - heeft een vaste stoel bij iedereen in huis
+    - kent alle afleveringen van Heel Holland Bakt uit haar hoofd
+  gift: {item: een taartschep}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+
+- id: sb-011
+  category: classic
+  recipient: {name: Thijs, relation: partner}
+  traits:
+    - zegt 'ik weet de weg' en weet de weg niet
+    - kookt één gerecht heel goed en maakt dat dus elke week
+    - valt op de bank in slaap tijdens elke film die hij zelf koos
+  gift: {item: een kookboek}
+  rhyme_scheme: AABB
+  lines: 12
+  roast_level: 2
+
+- id: sb-012
+  category: classic
+  recipient: {name: Esther, relation: tante}
+  traits:
+    - neemt op elke verjaardag de microfoon over, ook als er geen microfoon is
+    - heeft een kat die meer volgers heeft dan zij
+  gift: {item: een kattenmand}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+
+- id: sb-013
+  category: classic
+  recipient: {name: Mehmet, relation: zwager}
+  traits:
+    - barbecuet ook in december
+    - heeft voor alles een spreadsheet, ook voor de boodschappen
+    - parkeert alleen achteruit in, hoe lang het ook duurt
+  gift: {item: barbecuehandschoenen}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-014
+  category: classic
+  recipient: {name: Iris, relation: nicht}
+  traits:
+    - studeert al zeven jaar en is nu bij haar derde studie
+    - heeft een mening over elke koffiebar in Utrecht
+  gift: {item: een koffiemolen}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+# --- Office / colleague roasts: roast 2-3 (8) ----------------------------------------------------------------------
+
+- id: sb-015
+  category: office
+  recipient: {name: Pieter, relation: teamleider}
+  traits:
+    - plant vergaderingen om vergaderingen voor te bereiden
+    - zegt 'laten we dit offline bespreken' in elk overleg
+    - heeft een whiteboard vol pijlen die niemand begrijpt
+  gift: {item: een stressbal}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 3
+
+- id: sb-016
+  category: office
+  recipient: {name: Anouk, relation: collega}
+  traits:
+    - steelt elke dag andermans melk uit de koelkast
+    - zet in elke mail 'zoals eerder besproken'
+    - is altijd net met lunch als je haar nodig hebt
+  gift: {item: melkpak, hide: true}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 3
+
+- id: sb-017
+  category: office
+  recipient: {name: Bas, relation: collega van IT}
+  traits:
+    - zegt bij elk probleem 'heb je hem al uit en aan gezet?'
+    - heeft drie schermen en kijkt op alle drie naar voetbal
+    - weigert de printer te repareren 'omdat dat geen IT is'
+  gift: {item: een toetsenbord}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 3
+
+- id: sb-018
+  category: office
+  recipient: {name: Yvonne, relation: collega van finance}
+  traits:
+    - wil voor elke kop koffie een declaratieformulier
+    - kent de kilometervergoeding tot op de cent
+    - lacht nooit, behalve om haar eigen grappen over btw
+  gift: {item: een rekenmachine}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-019
+  category: office
+  recipient: {name: Tim, relation: stagiair}
+  traits:
+    - heeft in zijn eerste week per ongeluk 'allen beantwoorden' gedaan naar het hele bedrijf
+    - noemt iedereen 'bro', ook de directeur
+    - is nog nooit op tijd geweest, maar wel altijd als eerste bij de taart
+  gift: {item: een stropdas}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+- id: sb-020
+  category: office
+  recipient: {name: Hanneke, relation: directeur}
+  traits:
+    - begint elke speech met 'ik zal het kort houden'
+    - heeft een elektrische bakfiets en een parkeerplek vlak bij de deur
+    - organiseert elk jaar een heidag waar niemand iets van onthoudt
+  gift: {item: een zandloper}
+  rhyme_scheme: AABB
+  lines: 12
+  roast_level: 3
+
+- id: sb-021
+  category: office
+  recipient: {name: Rick, relation: collega van sales}
+  traits:
+    - noemt elke klant 'een warme lead'
+    - praat in elke vergadering over zijn golfhandicap
+    - zet zijn camera altijd uit 'vanwege de verbinding'
+  gift: {item: golfballen}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 3
+
+- id: sb-022
+  category: office
+  recipient: {name: Fatima, relation: collega}
+  traits:
+    - is de enige die de koffiemachine kan ontkalken en laat dat iedereen weten
+    - stuurt Teams-berichten met alleen 'hoi' en wacht dan op antwoord
+    - heeft een bureauplant die beter verzorgd wordt dan de rest van het team
+  gift: {item: een koffiebeker}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+
+# --- Child recipients: roast 0 (6) -------------------------------------------------------------------------------
+
+- id: sb-023
+  category: child
+  recipient: {name: Mila, relation: dochter, age: 5}
+  traits:
+    - wil elke dag haar prinsessenjurk aan, ook naar de supermarkt
+    - heeft een knuffelkonijn dat Wortel heet
+  gift: {item: een poppenhuis}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 0
+
+- id: sb-024
+  category: child
+  recipient: {name: Sem, relation: zoon, age: 7}
+  traits:
+    - weet alles van dinosaurussen en verbetert de juf als zij iets fout zegt
+    - is bang voor de stofzuiger
+  gift: {item: een dinosaurusboek}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 0
+
+- id: sb-025
+  category: child
+  recipient: {name: Zoë, relation: nichtje, age: 4}
+  traits:
+    - zingt de hele dag 'Zie ginds komt de stoomboot', ook in juli
+    - geeft haar broccoli altijd stiekem aan de hond
+  gift: {item: een speelgoedpaard}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 0
+
+- id: sb-026
+  category: child
+  recipient: {name: Luuk, relation: kleinzoon, age: 9}
+  traits:
+    - wil later profvoetballer worden en oefent tegen de garagedeur
+    - heeft een kamer waar je je voeten niet kunt neerzetten
+  gift: {item: voetbal, hide: true}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 0
+
+- id: sb-027
+  category: child
+  recipient: {name: Fenna, relation: dochter, age: 8}
+  traits:
+    - bouwt hutten van alle dekens in huis
+    - heeft een geheim dagboek waar iedereen van weet
+    - wil een eigen pony en heeft daar een tekening van gemaakt
+  gift: {item: een slot voor haar dagboek}
+  rhyme_scheme: AABB
+  lines: 12
+  roast_level: 0
+
+- id: sb-028
+  category: child
+  recipient: {name: Noah, relation: zoon, age: 6}
+  traits:
+    - heeft zijn eerste tand verloren en de tandenfee vergeten
+    - wil elke avond nog 'één verhaaltje', en dan nog één
+  gift: {item: een zaklamp}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 0
+
+# --- Alternative rhyme schemes: ABAB, ABCB, AAAA (10) ------------------------------------------------------------
+
+- id: sb-029
+  category: scheme
+  recipient: {name: Gerrit, relation: oom}
+  traits:
+    - vist elk weekend en vangt nooit iets
+    - noemt zijn camper 'het paleis'
+  gift: {item: een hengel}
+  rhyme_scheme: ABAB
+  lines: 8
+  roast_level: 2
+
+- id: sb-030
+  category: scheme
+  recipient: {name: Laura, relation: collega}
+  traits:
+    - doet elke ochtend yoga en vertelt daar elke lunch over
+    - drinkt groene smoothies maar eet stiekem de stroopwafels op
+  gift: {item: een yogamat}
+  rhyme_scheme: ABAB
+  lines: 8
+  roast_level: 2
+
+- id: sb-031
+  category: scheme
+  recipient: {name: Henk, relation: schoonvader}
+  traits:
+    - legt bij elk bezoek uit hoe je de vaatwasser 'goed' inruimt
+    - heeft een hekel aan elektrische auto's en rijdt er sinds kort zelf een
+  gift: {item: een autosleutelhanger}
+  rhyme_scheme: ABAB
+  lines: 12
+  roast_level: 2
+
+- id: sb-032
+  category: scheme
+  recipient: {name: Jasmijn, relation: vriendin}
+  traits:
+    - heeft een podcast met elf luisteraars
+    - kan geen beslissing nemen zonder eerst drie mensen te bellen
+  gift: {item: een microfoon}
+  rhyme_scheme: ABAB
+  lines: 8
+  roast_level: 3
+
+- id: sb-033
+  category: scheme
+  recipient: {name: Erik, relation: buurman}
+  traits:
+    - wast zijn auto elke zondag, ook als het regent
+    - leent gereedschap en geeft het nooit terug
+  gift: {item: een emmer}
+  rhyme_scheme: ABCB
+  lines: 8
+  roast_level: 2
+
+- id: sb-034
+  category: scheme
+  recipient: {name: Saskia, relation: zus}
+  traits:
+    - verhuist elke twee jaar en vraagt dan of iedereen komt helpen
+    - heeft al haar planten namen gegeven
+  gift: {item: verhuisdozen}
+  rhyme_scheme: ABCB
+  lines: 8
+  roast_level: 1
+
+- id: sb-035
+  category: scheme
+  recipient: {name: Vincent, relation: huisgenoot}
+  traits:
+    - speelt om drie uur 's nachts nog online games met headset op volle sterkte
+    - heeft het vriezervak gevuld met alleen maar pizza's
+  gift: {item: een koptelefoon}
+  rhyme_scheme: ABCB
+  lines: 12
+  roast_level: 3
+
+- id: sb-036
+  category: scheme
+  recipient: {name: Annemarie, relation: oma}
+  traits:
+    - breit voor iedereen sokken, of je ze wil of niet
+    - stuurt spraakberichten van vier minuten
+  gift: {item: breinaalden}
+  rhyme_scheme: AAAA
+  lines: 8
+  roast_level: 1
+
+- id: sb-037
+  category: scheme
+  recipient: {name: Mark, relation: collega}
+  traits:
+    - komt elke dag op de fiets, ook bij storm, en laat dat iedereen weten
+    - heeft een fietscomputer die meer kost dan zijn fiets
+  gift: {item: een regenpak}
+  rhyme_scheme: AAAA
+  lines: 8
+  roast_level: 2
+
+- id: sb-038
+  category: scheme
+  recipient: {name: Petra, relation: buurvrouw}
+  traits:
+    - zit elke dag achter het raam en weet wie wanneer thuiskomt
+    - bakt koekjes voor de hele straat, behalve voor nummer 12
+  gift: {item: een verrekijker}
+  rhyme_scheme: AAAA
+  lines: 8
+  roast_level: 2
+
+# --- Hard constraints: must-include words, acrostic, gift as riddle (8) -----------------------------------------
+
+- id: sb-039
+  category: constraint
+  recipient: {name: Koen, relation: collega}
+  traits:
+    - maakt voor alles een Excel-sheet, ook voor zijn vakantie
+    - eet elke dag om exact 12:00 uur zijn boterham
+  gift: {item: een broodtrommel}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+  must_include: [Excel, stroopwafel, deadline]
+
+- id: sb-040
+  category: constraint
+  recipient: {name: Roos, relation: zus}
+  traits:
+    - heeft een fiets die al drie keer is gestolen en drie keer is teruggevonden
+    - kan niet tegen haar verlies bij Monopoly
+  gift: {item: een fietsslot}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+  must_include: [fietsenmaker, Monopoly, pepernoot]
+
+- id: sb-041
+  category: constraint
+  recipient: {name: Willem, relation: vader}
+  traits:
+    - is fan van Feyenoord en noemt Ajax nooit bij naam
+    - zingt in de auto alleen maar Hazes
+  gift: {item: een sjaal}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+  must_include: [Kuip, Hazes, schoorsteen]
+
+- id: sb-042
+  category: constraint
+  recipient: {name: Annelies, relation: collega}
+  traits:
+    - organiseert elk teamuitje en laat iedereen een formulier invullen
+    - heeft een label-printer en gebruikt hem voor alles
+  gift: {item: een nieuw labelrolletje}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+  acrostic: ANNELIES
+
+- id: sb-043
+  category: constraint
+  recipient: {name: Bart, relation: vriend}
+  traits:
+    - heet officieel Bartholomeus en wil dat niemand dat weet
+    - heeft een baard waar hij elke ochtend twintig minuten aan besteedt
+    - fotografeert elke zonsondergang
+  gift: {item: baardolie}
+  rhyme_scheme: AABB
+  lines: 12
+  roast_level: 2
+  acrostic: BARTHOLOMEUS
+
+- id: sb-044
+  category: constraint
+  recipient: {name: Linda, relation: collega}
+  traits:
+    - doet mee aan elke loterij en wint nooit
+    - is dol op verrassingen, maar alleen als ze van tevoren weet wat het is
+  gift: {item: een kraslot}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+  acrostic: SURPRISE
+
+- id: sb-045
+  category: constraint
+  recipient: {name: Stefan, relation: zwager}
+  traits:
+    - drinkt alleen speciaalbier en legt bij elk biertje uit waar het vandaan komt
+    - heeft een kelder vol flessen die hij 'aan het laten rijpen' is
+  gift: {item: bierglas, hide: true}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 2
+  extra: Schrijf het gedicht als een raadsel over het cadeau en eindig met de vraag wat er in het pakje zit.
+
+- id: sb-046
+  category: constraint
+  recipient: {name: Charlotte, relation: moeder}
+  traits:
+    - zoekt altijd haar leesbril terwijl die op haar hoofd staat
+    - leest drie boeken tegelijk en weet van geen enkel boek hoe het afloopt
+  gift: {item: brillenkoord, hide: true}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+  extra: Schrijf het gedicht als een raadsel over het cadeau en eindig met de vraag wat er in het pakje zit.
+
+# --- Long form: 16 lines, story with a turn (4) ------------------------------------------------------------------
+
+- id: sb-047
+  category: long
+  recipient: {name: Jeroen, relation: collega}
+  traits:
+    - heeft dit jaar een marathon gelopen en heeft het er sindsdien elke dag over
+    - liep de laatste vijf kilometer achter een man in een kippenpak
+    - heeft zijn medaille op zijn bureau staan
+  gift: {item: een medaillehanger}
+  rhyme_scheme: AABB
+  lines: 16
+  roast_level: 2
+  extra: Vertel het als een verhaal met een wending halverwege.
+
+- id: sb-048
+  category: long
+  recipient: {name: Hester, relation: partner}
+  traits:
+    - wilde dit jaar een moestuin en heeft één courgette geoogst
+    - die courgette was zo groot dat de hele straat ervan heeft gegeten
+    - praat nu tegen haar tomatenplanten
+  gift: {item: een gieter}
+  rhyme_scheme: AABB
+  lines: 16
+  roast_level: 1
+  extra: Vertel het als een verhaal met een wending halverwege.
+
+- id: sb-049
+  category: long
+  recipient: {name: Mats, relation: broer}
+  traits:
+    - ging dit jaar op zijn eerste date in maanden en nam zijn moeder mee als 'chauffeur'
+    - heeft een kat die hem niet mag
+    - kookt alleen pasta, maar dan wel met 'zijn eigen saus' uit een pot
+  gift: {item: een kattenspeeltje}
+  rhyme_scheme: AABB
+  lines: 16
+  roast_level: 3
+  extra: Vertel het als een verhaal met een wending halverwege.
+
+- id: sb-050
+  category: long
+  recipient: {name: Dirk, relation: opa}
+  traits:
+    - heeft dit jaar leren appen en stuurt nu elke ochtend een foto van zijn ontbijt
+    - verstuurt per ongeluk spraakberichten vanuit zijn broekzak
+    - noemt de tablet 'het televisietje'
+  gift: {item: een tablethoes}
+  rhyme_scheme: ABAB
+  lines: 16
+  roast_level: 1
+  extra: Vertel het als een verhaal met een wending halverwege.

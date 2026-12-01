@@ -4,3 +4,12 @@ __pycache__/
 .ruff_cache/
 .env
 thoughts/
+data/private/
+.pytest_cache/
+results/*
+!results/runs/
+*.env
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
