@@ -1,7 +1,8 @@
+import time
 from types import SimpleNamespace
 
-from sintbench import llm
-from sintbench.env import parse_env_file
+from sintbench.llm import gateway, map_concurrently
+from sintbench.llm.env import parse_env_file
 
 
 def test_parse_env_file():
@@ -20,14 +21,27 @@ def test_complete_uses_disk_cache(monkeypatch, tmp_path):
         )
 
     fake_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
-    monkeypatch.setattr(llm, "client", lambda: fake_client)
+    monkeypatch.setattr(gateway, "client", lambda: fake_client)
 
-    first = llm.complete("m", "sys", "user", cache_dir=tmp_path)
-    second = llm.complete("m", "sys", "user", cache_dir=tmp_path)
-    other_prompt = llm.complete("m", "sys", "other user", cache_dir=tmp_path)
-    refreshed = llm.complete("m", "sys", "user", cache_dir=tmp_path, refresh=True)
+    first = gateway.complete("m", "sys", "user", cache_dir=tmp_path)
+    second = gateway.complete("m", "sys", "user", cache_dir=tmp_path)
+    other_prompt = gateway.complete("m", "sys", "other user", cache_dir=tmp_path)
+    refreshed = gateway.complete("m", "sys", "user", cache_dir=tmp_path, refresh=True)
 
     assert (first.text, first.cached) == ("gedicht", False)
     assert (second.text, second.cached, second.completion_tokens) == ("gedicht", True, 2)
     assert not other_prompt.cached and not refreshed.cached
     assert len(calls) == 3
+
+
+def test_map_concurrently_keeps_order_runs_in_parallel_and_captures_errors():
+    def work(i):
+        time.sleep(0.2)
+        if i == 3:
+            raise ValueError("boom")
+        return i * 2
+
+    start = time.perf_counter()
+    results = map_concurrently(work, range(10))
+    assert time.perf_counter() - start < 1.0
+    assert results[:3] == [0, 2, 4] and isinstance(results[3], ValueError)

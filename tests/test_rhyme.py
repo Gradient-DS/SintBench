@@ -1,6 +1,6 @@
 import pytest
 
-from sintbench.rhyme import RhymeKind, line_ending, normalize_words, rhymes
+from sintbench.rules.rhyme import RhymeKind, line_ending, normalize_words, rhymes
 
 
 @pytest.mark.parametrize(

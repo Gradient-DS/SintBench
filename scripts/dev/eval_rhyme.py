@@ -1,6 +1,6 @@
 """Evaluate the rhyme checker against hand-labelled line pairs.
 
-Usage: uv run python scripts/eval_rhyme.py [path/to/pairs.csv]
+Usage: uv run python scripts/dev/eval_rhyme.py [path/to/pairs.csv]
 """
 
 from __future__ import annotations
@@ -10,9 +10,10 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from sintbench.rhyme import RhymeKind, RhymeResult, rhymes
+from sintbench.paths import LABELS_DIR
+from sintbench.rules.rhyme import RhymeKind, RhymeResult, rhymes
 
-DEFAULT_PATH = Path(__file__).resolve().parents[1] / "data" / "labels" / "rhyme_pairs.csv"
+DEFAULT_PATH = LABELS_DIR / "rhyme_pairs.csv"
 KINDS = [k.value for k in RhymeKind]
 
 

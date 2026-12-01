@@ -13,7 +13,7 @@
 #   acrostic      optional word spelled by the first letters of the lines
 #   extra         optional twist, added to the prompt as is
 #
-# Validate with: uv run python scripts/challenges.py
+# Validate with: uv run python scripts/dev/check_challenges.py
 
 # --- Classic gift poems: AABB, roast 1-2 (14) --------------------------------------------------------------------
 

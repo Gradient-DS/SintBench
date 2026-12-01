@@ -1,8 +1,8 @@
-"""Send one challenge to several models through LiteLLM and score the poems.
+"""Send one challenge to several models at once through LiteLLM and score the poems.
 
 Usage:
-    op run --env-file=secrets.env -- uv run python scripts/try_models.py --list
-    op run --env-file=secrets.env -- uv run python scripts/try_models.py [--challenge sb-001] [--models a b c]
+    op run --env-file=secrets.env -- uv run python scripts/bench/try_models.py --list
+    op run --env-file=secrets.env -- uv run python scripts/bench/try_models.py [--challenge sb-001] [--models a b c]
         [--out results/try.json]
 
 The --out file uses the same format as data/private/own_poems.json, so the notebook can load it.
@@ -16,13 +16,10 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from openai import OpenAIError
-
-from sintbench.challenges import load_challenges, render_prompt
-from sintbench.form import length_balance
-from sintbench.llm import complete, list_models
+from sintbench.challenges import GENERATION_MAX_TOKENS, load_challenges, render_prompt
+from sintbench.llm import complete, list_models, map_concurrently
 from sintbench.log import setup_logging
-from sintbench.scheme import poem_lines, score_scheme
+from sintbench.rules import score_rules
 
 log = logging.getLogger("try_models")
 
@@ -32,7 +29,7 @@ DEFAULT_MODELS = ["openai/gpt-oss-120b", "zai-org/GLM-5.3", "claude-sonnet-4-6"]
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--list", action="store_true", help="list the models the gateway offers and exit")
-    parser.add_argument("--challenge", default="sb-001", help="challenge id from challenges/challenges.yaml")
+    parser.add_argument("--challenge", default="sb-001", help="challenge id from benchmark/challenges.yaml")
     parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     parser.add_argument("--out", type=Path, help="save the poems as JSON")
     parser.add_argument("--log-file", type=Path, help="also write logs to this file")
@@ -48,19 +45,19 @@ def main() -> None:
     scheme = challenge.scoring_scheme
     log.info("challenge %s (%s, %s lines), %d models", challenge.id, scheme, challenge.lines, len(args.models))
 
+    completions = map_concurrently(
+        lambda model: complete(model, system, user, max_tokens=GENERATION_MAX_TOKENS), args.models
+    )
+
     poems = []
-    for model in args.models:
-        try:
-            completion = complete(model, system, user)
-        except OpenAIError:
+    for model, completion in zip(args.models, completions, strict=True):
+        if isinstance(completion, Exception):
             continue  # complete() already logged the error
-        lines = poem_lines(completion.text)
-        score = score_scheme(lines, scheme)
-        balance = length_balance(lines, [(p.i, p.j) for p in score.required])
-        if len(lines) != challenge.lines:
-            log.warning("%s: wrote %d lines, asked for %d", model, len(lines), challenge.lines)
+        rules = score_rules(completion.text, scheme)
+        if len(rules.lines) != challenge.lines:
+            log.warning("%s: wrote %d lines, asked for %d", model, len(rules.lines), challenge.lines)
         print(f"== {model}\n{completion.text}")
-        print(f"\n({len(lines)} lines, rhyme {score.score:.0%}, length balance {balance.score:.0%})\n")
+        print(f"\n({len(rules.lines)} lines, rhyme {rules.rhyme.score:.0%}, length balance {rules.length.score:.0%})\n")
         poems.append(
             {
                 "name": model,

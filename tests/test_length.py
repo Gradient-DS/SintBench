@@ -1,4 +1,4 @@
-from sintbench.form import length_balance, syllable_count
+from sintbench.rules.length import length_balance, syllable_count
 
 
 def test_syllable_count_counts_diphthongs_once() -> None:

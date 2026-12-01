@@ -1,6 +1,6 @@
 """Score poems from a JSON collection on rhyme scheme and line length balance.
 
-Usage: uv run python scripts/score_poems.py data/private/own_poems.json [--scheme AABB] [--max-diff 3]
+Usage: uv run python scripts/dev/score_poems.py data/private/own_poems.json [--scheme AABB] [--max-diff 3]
 
 The JSON has a "poems" list; each poem has "text" and optionally "recipient" and "title".
 """
@@ -12,8 +12,9 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from sintbench.form import MAX_SYLLABLE_DIFF, LengthBalance, length_balance
-from sintbench.scheme import SchemeScore, poem_lines, score_scheme
+from sintbench.rules import score_rules
+from sintbench.rules.length import MAX_SYLLABLE_DIFF, LengthBalance
+from sintbench.rules.scheme import SchemeScore
 
 
 def _report(name: str, score: SchemeScore, balance: LengthBalance) -> None:
@@ -49,11 +50,9 @@ def main() -> None:
     results = []
     for poem in poems:
         name = poem.get("recipient") or poem.get("title") or "?"
-        lines = poem_lines(poem["text"])
-        score = score_scheme(lines, args.scheme)
-        balance = length_balance(lines, [(p.i, p.j) for p in score.required], args.max_diff)
-        results.append((name, score, balance))
-        _report(name, score, balance)
+        rules = score_rules(poem["text"], args.scheme, args.max_diff)
+        results.append((name, rules.rhyme, rules.length))
+        _report(name, rules.rhyme, rules.length)
 
     print(f"\n{'poem':<12}{'rhyme':>8}{'violations':>12}{'exact':>7}{'length':>8}{'mean diff':>11}")
     for name, s, b in sorted(results, key=lambda r: -r[1].score):

@@ -1,8 +1,8 @@
 """Validate the challenge set and show its distribution, or print the prompt for one challenge.
 
 Usage:
-    uv run python scripts/challenges.py              # validate, print counts per category, scheme, roast level
-    uv run python scripts/challenges.py sb-001 ...   # print the rendered prompts
+    uv run python scripts/dev/check_challenges.py             # validate, print counts per category and more
+    uv run python scripts/dev/check_challenges.py sb-001 ...  # print the rendered prompts
 """
 
 from __future__ import annotations
@@ -11,14 +11,15 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from sintbench.challenges import CATEGORIES, DEFAULT_PATH, load_challenges, render_prompt
+from sintbench.challenges import CATEGORIES, load_challenges, render_prompt
 from sintbench.log import setup_logging
+from sintbench.paths import CHALLENGES_PATH
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("ids", nargs="*", help="challenge ids to render")
-    parser.add_argument("--path", type=Path, default=DEFAULT_PATH)
+    parser.add_argument("--path", type=Path, default=CHALLENGES_PATH)
     args = parser.parse_args()
     setup_logging()
 

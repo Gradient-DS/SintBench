@@ -1,6 +1,6 @@
 import pytest
 
-from sintbench.scheme import poem_lines, score_scheme
+from sintbench.rules.scheme import poem_lines, score_scheme
 
 AABB = [
     "Sint zat te denken in zijn boek,",

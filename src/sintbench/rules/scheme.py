@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 from itertools import combinations
 
-from sintbench.rhyme import RhymeKind, RhymeResult, rhymes
+from sintbench.rules.rhyme import RhymeKind, RhymeResult, rhymes
 
 FREE = "x"
 SALUTATION = re.compile(r"^(lieve|beste|hoi|hallo|dag)\b[^,.!?:;]*[,.!:]?$", re.IGNORECASE)

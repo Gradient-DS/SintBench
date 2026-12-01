@@ -145,7 +145,7 @@ Six is the maximum; if early results show two dimensions are highly correlated (
 
 ### Judge setup
 
-- **Panel of five judges**, each from a different provider, averaged: Claude Sonnet 4.6 (Anthropic), Gemini 2.5 Pro (Google), GPT-4.1 (OpenAI), Mistral Large 4 (Mistral) and Kimi K3 (Moonshot), the strongest model per provider on the gateway today (`DEFAULT_PANEL` in `src/sintbench/judges.py`). A judge doesn't score poems from its own model family in the headline score; we report self-judgment separately, which is a nice side finding for the post.
+- **Panel of five judges**, each from a different provider, averaged: Claude Sonnet 4.6 (Anthropic), Gemini 2.5 Pro (Google), GPT-4.1 (OpenAI), Mistral Large 4 (Mistral) and Kimi K3 (Moonshot), the strongest model per provider on the gateway today (`judges` in `benchmark/models.yaml`). A judge doesn't score poems from its own model family in the headline score; we report self-judgment separately, which is a nice side finding for the post.
 - **Blind**: the judge doesn't see which model wrote the poem.
 - **Fixed, versioned judge prompts** (`PROMPT_VERSION`), with rubric and answers in English and the poem in Dutch. The judge answers in JSON with a reason before each score; an unparseable answer is asked again once. All judge outputs are cached on disk, so we can recompute scores without new calls.
 - **Human check, kept small**: one person (the author) rates about 40 poems, spread over models and categories, on the same rubric. Roughly 2 minutes per poem, so about 80 minutes in total. With one rater this is a sanity check, not a validation study: we report the correlation per dimension, and drop or rework a dimension if the judges clearly disagree with the human.
@@ -180,18 +180,30 @@ Assumptions: 15 models, 150 poems each (2,250 poems). Frontier models priced aro
 
 That leaves room within a $1,000–2,000 budget for a pilot run, iterating on the judge prompt, and one or two reruns. The main ways to save money if needed: lower reasoning effort for the judges, judge each poem once instead of per sample, or drop the pairwise round. A full round-robin pairwise (every model against every other on every challenge) would cost several times more and isn't needed.
 
+### Checking the estimate
+
+`scripts/bench/estimate_cost.py` computes the numbers from the actual lineup (`benchmark/models.yaml`), the 50 challenges and the gateway's prices. It gives two figures:
+
+- **Upper bound**: every call uses its full output cap (16k tokens for a poem, 16k for a verdict), every judge call is retried once, and input is counted pessimistically. It can't be exceeded as long as failed requests aren't billed.
+- **Expected**: the mean output tokens each model actually used in earlier calls.
+
+First observations change the judging estimate above: reasoning judges use 3–7.5k output tokens per verdict, not ~1,600. Judging, not generation, is where the money goes, so that's where to cut if needed: lower the judges' reasoning effort or output cap, judge one sample per challenge instead of three, or use a smaller panel for the full set.
+
 ## 8. Implementation sketch
 
-Python with uv and ruff. Planned layout:
+Python with uv and ruff. Layout:
 
 ```text
-challenges/            challenge definitions (YAML)
+benchmark/             challenges.yaml, models.yaml: what defines a run
 src/sintbench/
-  generate.py          call models via LiteLLM, cache raw outputs
-  rhyme.py             phonemes, rime extraction, scheme matching
-  metrics.py           form, constraints, diversity
-  judge.py             judge prompts, panel, parsing
-  report.py            aggregate, bootstrap, charts for the post
+  rules/               rhyme (phonemes, rime matching), scheme scoring, line-length balance
+  judges/              rubric and prompts, running the panel, parsing verdicts
+  llm/                 LiteLLM client, answer cache, concurrency
+  challenges.py        challenge model, prompt rendering
+  scoring.py           final score per poem
+  costs.py             run cost estimate
+scripts/bench/         steps of a run; still to add: generate, judge, report
+scripts/dev/           tools to check the benchmark itself
 data/labels/           hand-labelled rhyme pairs, human ratings
 results/               generated poems and scores (JSONL), per run
 ```

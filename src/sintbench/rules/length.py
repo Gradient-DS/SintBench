@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from statistics import mean
 
-from sintbench.rhyme import normalize_words, phonemize_words
+from sintbench.rules.rhyme import normalize_words, phonemize_words
 
 MAX_SYLLABLE_DIFF = 3
 """Rhyme partners may differ by this many syllables and still count as balanced."""

@@ -1,8 +1,8 @@
-"""LLM judges: a panel of models from different providers scores a poem on a fixed rubric.
+"""The judging rubric: dimensions with anchored 1-5 scales, the prompts, and reading a judge's answer.
 
-Each judge sees the assignment (when there is one), the requested teasing level and the poem, never the model that
+The judge sees the assignment (when there is one), the requested teasing level and the poem, never the model that
 wrote it. It answers with JSON: a short reason and a 1-5 score per dimension (`docs/benchmark-design.md` §5).
-Rhyme and form are measured by rules elsewhere, so the rubric leaves them out.
+Rhyme and form are measured by rules elsewhere (`sintbench.rules`), so the rubric leaves them out.
 """
 
 from __future__ import annotations
@@ -10,14 +10,9 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from pathlib import Path
-from statistics import mean
 
 from sintbench.challenges import ROAST_LEVELS
-from sintbench.llm import complete
 
 log = logging.getLogger(__name__)
 
@@ -25,6 +20,9 @@ PROMPT_VERSION = "judge-v1"
 """Bump when the rubric or prompts change, so reported scores can be traced to the prompt that produced them."""
 
 SCORES = range(1, 6)
+MAX_POEM_CHARS = 4_000
+"""Longer poems are cut before judging. A 16-line poem is ~800 characters, so only runaway answers are affected, and
+the judges' input cost stays bounded."""
 
 
 @dataclass(frozen=True)
@@ -103,23 +101,6 @@ DIMENSIONS = (
 DIMENSION_KEYS = tuple(d.key for d in DIMENSIONS)
 
 
-@dataclass(frozen=True)
-class Judge:
-    model: str
-    """Model name on the LiteLLM gateway."""
-    provider: str
-    """Model family, so a judge can be kept from scoring poems of its own family."""
-
-
-DEFAULT_PANEL = (
-    Judge("claude-sonnet-4-6", "anthropic"),
-    Judge("gemini-2.5-pro", "google"),
-    Judge("gpt-4.1", "openai"),
-    Judge("mistralai/Mistral-Large-4-1T-A52B", "mistral"),
-    Judge("moonshotai/Kimi-K3", "moonshot"),
-)
-
-
 class JudgeError(ValueError):
     """The judge's answer could not be read as a complete verdict."""
 
@@ -128,38 +109,6 @@ class JudgeError(ValueError):
 class Score:
     score: int
     reason: str
-
-
-@dataclass(frozen=True)
-class Verdict:
-    judge: Judge
-    scores: dict[str, Score]
-    """Keyed by dimension key."""
-    seconds: float
-    prompt_tokens: int | None
-    completion_tokens: int | None
-    cached: bool
-
-
-@dataclass(frozen=True)
-class PanelResult:
-    verdicts: tuple[Verdict, ...]
-    failures: dict[str, str]
-    """Judge model to error message, for judges that gave no usable verdict."""
-
-    def mean(self, dimension: str) -> float | None:
-        scores = [v.scores[dimension].score for v in self.verdicts]
-        return mean(scores) if scores else None
-
-    @property
-    def means(self) -> dict[str, float | None]:
-        return {key: self.mean(key) for key in DIMENSION_KEYS}
-
-    @property
-    def overall(self) -> float | None:
-        """Unweighted mean over dimensions."""
-        values = [m for m in self.means.values() if m is not None]
-        return mean(values) if values else None
 
 
 def system_prompt() -> str:
@@ -190,12 +139,19 @@ def user_prompt(poem: str, roast_level: int, assignment: str | None = None) -> s
     return (
         f"{context}\n\n"
         f"## Requested teasing level\n\n{roast_level} on a scale of 0-3: {ROAST_LEVELS[roast_level]}\n\n"
-        f"## Poem\n\n{poem.strip()}\n\n"
+        f"## Poem\n\n{_cap(poem.strip())}\n\n"
         "## Your answer\n\n"
         "Answer with one JSON object and nothing else, in this shape, with a reason of one or two sentences in "
         "English before each score (an integer 1-5):\n"
         f"{json.dumps(shape, indent=2)}"
     )
+
+
+def _cap(poem: str) -> str:
+    if len(poem) <= MAX_POEM_CHARS:
+        return poem
+    log.warning("poem of %d characters cut to %d for judging", len(poem), MAX_POEM_CHARS)
+    return poem[:MAX_POEM_CHARS] + "\n[...]"
 
 
 def parse_verdict(text: str) -> dict[str, Score]:
@@ -220,57 +176,3 @@ def parse_verdict(text: str) -> dict[str, Score]:
             raise JudgeError(f"{key}: score {score} outside 1-5")
         scores[key] = Score(score=score, reason=str(entry.get("reason", "")).strip())
     return scores
-
-
-def judge_poem(
-    poem: str,
-    judge: Judge,
-    roast_level: int,
-    assignment: str | None = None,
-    cache_dir: Path | None = None,
-    attempts: int = 2,
-) -> Verdict:
-    """Have one judge score a poem; asks again (bypassing the cache) when the answer can't be parsed."""
-    system, user = system_prompt(), user_prompt(poem, roast_level, assignment)
-    for attempt in range(1, attempts + 1):
-        completion = complete(judge.model, system, user, cache_dir=cache_dir, refresh=attempt > 1)
-        try:
-            scores = parse_verdict(completion.text)
-        except JudgeError as error:
-            log.warning("%s: unusable verdict (attempt %d/%d): %s", judge.model, attempt, attempts, error)
-            continue
-        return Verdict(
-            judge=judge,
-            scores=scores,
-            seconds=completion.seconds,
-            prompt_tokens=completion.prompt_tokens,
-            completion_tokens=completion.completion_tokens,
-            cached=completion.cached,
-        )
-    raise JudgeError(f"{judge.model}: no usable verdict after {attempts} attempts")
-
-
-def judge_with_panel(
-    poem: str,
-    roast_level: int,
-    assignment: str | None = None,
-    judges: Sequence[Judge] = DEFAULT_PANEL,
-    exclude_provider: str | None = None,
-    cache_dir: Path | None = None,
-) -> PanelResult:
-    """Score a poem with every judge in parallel. A failing judge is recorded in `failures`, not raised.
-
-    Args:
-        exclude_provider: leave out judges of this family, e.g. the family of the model that wrote the poem.
-    """
-    panel = [j for j in judges if j.provider != exclude_provider]
-    verdicts, failures = [], {}
-    with ThreadPoolExecutor(max_workers=len(panel) or 1) as pool:
-        futures = {j: pool.submit(judge_poem, poem, j, roast_level, assignment, cache_dir) for j in panel}
-        for judge, future in futures.items():
-            try:
-                verdicts.append(future.result())
-            except Exception as error:  # one judge failing must not lose the others' verdicts
-                log.error("%s: %s", judge.model, error)
-                failures[judge.model] = str(error)
-    return PanelResult(verdicts=tuple(verdicts), failures=failures)

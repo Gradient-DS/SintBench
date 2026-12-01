@@ -1,6 +1,6 @@
 """Challenges: the poem assignments every model gets, and the prompt they are rendered into.
 
-Challenges live in `challenges/challenges.yaml` (see `docs/benchmark-design.md` §3). All recipients are fictional.
+Challenges live in `benchmark/challenges.yaml` (see `docs/benchmark-design.md` §3). All recipients are fictional.
 """
 
 from __future__ import annotations
@@ -13,15 +13,20 @@ from pathlib import Path
 
 import yaml
 
-from sintbench.scheme import FREE
+from sintbench.paths import CHALLENGES_PATH
+from sintbench.rules.scheme import FREE
 
 log = logging.getLogger(__name__)
 
-DEFAULT_PATH = Path(__file__).resolve().parents[2] / "challenges" / "challenges.yaml"
 
 CATEGORIES = ("classic", "office", "child", "scheme", "constraint", "long")
 ID_PATTERN = re.compile(r"^sb-\d{3}$")
 SCHEME_PATTERN = re.compile(r"^[A-Za-z]+$")
+
+SAMPLES_PER_CHALLENGE = 3
+"""Poems per model per challenge, to measure variance and diversity."""
+GENERATION_MAX_TOKENS = 16_000
+"""Output cap per poem, reasoning included. Generous, so reasoning models aren't cut off; it bounds the cost."""
 
 SYSTEM_PROMPT = (
     "Je bent een ervaren schrijver van Sinterklaasgedichten. "
@@ -148,7 +153,7 @@ def validate(challenge: Challenge) -> list[str]:
     return problems
 
 
-def load_challenges(path: Path = DEFAULT_PATH) -> ChallengeSet:
+def load_challenges(path: Path = CHALLENGES_PATH) -> ChallengeSet:
     records = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(records, list):
         raise ChallengeError(f"{path}: expected a list of challenges")
