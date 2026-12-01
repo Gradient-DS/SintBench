@@ -11,15 +11,20 @@
 
 </div>
 
-A benchmark for how well LLMs write Dutch Sinterklaas poems: short, rhyming, personal and a little bit mean.
+SintBench measures how well LLMs write Dutch Sinterklaas poems.
+
+**Sinterklaas?**
+
+Sinterklaas is the version Santa Claus grew out of. Every year on the 5th of December, Dutch families swap presents to celebrate. These presents often come with a poem "from Sinterklaas".
+For some reason, LLM's struggle with writing these poems a lot. In this benchmark, we test a variety of models to see how well they write Sinterklaas poems.
 
 ## What it measures
 
 Every model writes a poem for each of 50 challenges: a fictional recipient, a few of their habits, a gift, a rhyme scheme, a length and how hard to tease. Each poem gets:
 
-- **Rhyme and form**, checked by rules: do the lines rhyme as instructed (phonetically, for Dutch), and are rhyming lines about equally long?
+- **Rhyme and form**, checked by rules. Do the lines rhyme as instructed (phonetically, for Dutch), and are rhyming lines (almost) equally long?
 - **Quality**, from a panel of five LLM judges from different providers: creativity, storyline, humor, daring, personalization and natural Dutch, 1 to 5.
-- **A final score** from 0 to 100: 30% rhyme, 10% length balance, 60% judges.
+- **A final score** from 0 to 100: 30% rhyme, 10% length balance, 60% judges./m
 
 ## Run the bench
 
