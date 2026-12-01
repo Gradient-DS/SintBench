@@ -8,3 +8,7 @@ data/private/
 .pytest_cache/
 results/
 *.env
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml

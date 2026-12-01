@@ -1,0 +1,3 @@
+In mijn stress om dit jaar in hoog tempo een aantal gedichten voor mijn schoonfamilie te schrijven merkte ik iets interessants op: De beste frontier modellen zijn nog steeds (zeer) slecht in het schrijven van gedichten. Waar een coding agent in hoog tempo een volledige applicatie nabouwt, en de AI frontier millenia problemen oplost en nieuwe medicijnen ontdekt, hebben Open AI, Anthropic en Google nog steeds de grootste moeite om mij te ondersteunen in mijn pogingen een gedicht voor mijn schoonmoeder te schrijven.
+
+Dit leidde tot een idee: SintBench. Een benchmark waarin we verschillende modellen, zowel open als closed source, vergelijken in hun staat om een sinterklaasgedicht te schrijven. Ik wil niet overdrijven, maar ik vermoed dat dit de laatste drempel naar AGI is.

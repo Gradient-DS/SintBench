@@ -20,7 +20,9 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
 notebook = [
@@ -41,3 +43,16 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# importlib mode: test files in different folders may share a name (tests/llm/test_env.py, ...), no __init__.py needed.
+addopts = ["--import-mode=importlib"]
+pythonpath = ["tests"]  # for tests/support.py
+
+[tool.coverage.run]
+source = ["sintbench"]
+branch = true
+relative_files = true  # needed by the coverage comment action in CI
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 95

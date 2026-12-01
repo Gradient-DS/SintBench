@@ -55,6 +55,11 @@ def test_lookup_by_id():
         ({"acrostic": "SINT"}, "acrostic"),
         ({"gift": Gift(item="een wekker", hide=True)}, "single word"),
         ({"traits": ("one",)}, "2-4 traits"),
+        ({"traits": ("a", "b", "c", "d", "e")}, "2-4 traits"),
+        ({"id": "challenge-1"}, "id should look like sb-001"),
+        ({"rhyme_scheme": "AxAx"}, "letters only"),
+        ({"rhyme_scheme": "AB-AB"}, "letters only"),
+        ({"must_include": ("Wekker", "koffie")}, "hidden gift is also a required word"),
     ],
 )
 def test_validate_catches_problems(change, problem):
@@ -63,11 +68,60 @@ def test_validate_catches_problems(change, problem):
     assert any(problem in p for p in problems), problems
 
 
-def test_invalid_file_raises(tmp_path):
+def test_validate_reports_every_problem():
+    assert len(validate(replace(EXAMPLE, id="x", category="haiku", roast_level=9))) == 3
+
+
+RECORD = """- id: {id}
+  category: classic
+  recipient: {{name: Sanne, relation: collega}}
+  traits: [komt altijd te laat, laat planten doodgaan]
+  gift: {{item: wekker, hide: true}}
+  rhyme_scheme: AABB
+  lines: 8
+  roast_level: 1
+"""
+
+
+def write(tmp_path, text: str):
     path = tmp_path / "challenges.yaml"
-    path.write_text("- {id: sb-001, category: classic}\n")
-    with pytest.raises(ChallengeError):
-        load_challenges(path)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_load_small_file_and_iterate(tmp_path):
+    challenges = load_challenges(write(tmp_path, RECORD.format(id="sb-001") + RECORD.format(id="sb-002")))
+    assert len(challenges) == 2
+    assert [c.id for c in challenges] == ["sb-001", "sb-002"]
+    assert challenges["sb-002"].gift == Gift("wekker", hide=True)
+    assert challenges.path == tmp_path / "challenges.yaml"
+
+
+@pytest.mark.parametrize(
+    "text, problem",
+    [
+        ("- {id: sb-001, category: classic}\n", "sb-001: malformed record"),
+        ("- {category: classic}\n", "\\?: malformed record"),
+        (
+            RECORD.format(id="sb-001").replace(
+                "recipient: {name: Sanne, relation: collega}", "recipient: {name: Sanne}"
+            ),
+            "malformed record",
+        ),
+        ("id: sb-001\n", "expected a list of challenges"),
+        ("", "expected a list of challenges"),
+        (RECORD.format(id="sb-001") * 2, "sb-001: duplicate id"),
+        (RECORD.format(id="sb-001").replace("lines: 8", "lines: 7"), "sb-001: 7 lines don't divide"),
+    ],
+)
+def test_invalid_file_raises(tmp_path, text, problem):
+    with pytest.raises(ChallengeError, match=problem):
+        load_challenges(write(tmp_path, text))
+
+
+def test_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_challenges(tmp_path / "missing.yaml")
 
 
 @pytest.mark.parametrize(
@@ -95,6 +149,25 @@ def test_render_prompt_mentions_details_and_hides_gift_instruction():
     assert "- komt altijd te laat" in user
     assert "gebruik het woord 'wekker' nergens" in user
     assert "precies 8 regels, rijmschema AABB" in user
+
+
+def test_describe_scheme_with_several_free_lines():
+    assert describe_scheme("ABCC").endswith("regel 3 en 4 rijmen op elkaar; regel 1 en 2 hoeven niet te rijmen.")
+
+
+def test_render_prompt_with_visible_gift_required_words_and_extra():
+    challenge = replace(
+        EXAMPLE,
+        gift=Gift(item="een kookboek"),
+        must_include=("Excel", "stroopwafel"),
+        extra="Vertel het als een verhaal.",
+    )
+    system, user = render_prompt(challenge)
+    assert system.startswith("Je bent een ervaren schrijver")
+    assert "Het cadeau is: een kookboek. Verwerk het in het gedicht." in user
+    assert "Gebruik deze woorden letterlijk: 'Excel', 'stroopwafel'." in user
+    assert user.endswith("Vertel het als een verhaal.")
+    assert "Acrostichon" not in user
 
 
 def test_render_prompt_for_child_and_acrostic():
