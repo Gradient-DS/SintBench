@@ -1,20 +1,12 @@
-## Linear
-
-<!-- Fixes GRA-123 when this PR completes the ticket, Part of GRA-123 when more PRs follow.
-     Several tickets: Fixes GRA-123, GRA-124. IDs only, never ticket titles. Required: the
-     linear-link check fails without one. No ticket on purpose? Label the PR no-ticket.
-     Outside contributor? Delete this section; PRs from forks need no ticket. -->
-Part of GRA-
-
 ## What changes
 
-<!-- In plain words, for a teammate who didn't follow the work. -->
+<!-- In plain words, for someone who didn't follow the work. Link an issue if there is one (Fixes #123). -->
 
 ## Why
 
 ## How I tested
 
-<!-- e.g. `uv run pytest --cov`, a notebook run, a try_models run on a challenge -->
+<!-- e.g. `uv run pytest --cov`, a notebook run, a pilot run with scripts/bench/run.py --limit 3 -->
 
 ## Checklist
 
