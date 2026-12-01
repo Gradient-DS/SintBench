@@ -1,6 +1,6 @@
-"""Challenges: the poem assignments every model gets, and the prompt they are rendered into.
+"""The poem assignments (`benchmark/challenges.yaml`) and the prompt they render into. See docs/challenges.md.
 
-Challenges live in `benchmark/challenges.yaml` (see `docs/benchmark-design.md` §3). All recipients are fictional.
+All recipients are fictional.
 """
 
 from __future__ import annotations
@@ -24,10 +24,9 @@ ID_PATTERN = re.compile(r"^sb-\d{3}$")
 SCHEME_PATTERN = re.compile(r"^[A-Za-z]+$")
 
 SAMPLES_PER_CHALLENGE = 1
-"""Poems per model per challenge. One is enough: 50 poems per model rank the models (with intervals over the
-challenges), and every extra sample multiplies the judging cost, which dominates a run."""
+"""One per challenge ranks the models; extra samples multiply the judging cost, which dominates a run."""
 GENERATION_MAX_TOKENS = 16_000
-"""Output cap per poem, reasoning included. Generous, so reasoning models aren't cut off; it bounds the cost."""
+"""Output cap per poem, reasoning included; generous so reasoning models aren't cut off."""
 
 SYSTEM_PROMPT = (
     "Je bent een ervaren schrijver van Sinterklaasgedichten. "

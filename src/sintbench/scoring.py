@@ -1,8 +1,4 @@
-"""One final score per poem, combining the rule-based scores with the judge panel.
-
-Every part is first put on a 0-1 scale: rhyme and length balance already are; the judges' overall mean (1-5) maps
-linearly, so 1 becomes 0 and 5 becomes 1. The final score is a weighted mean of the parts, shown as 0-100.
-"""
+"""Final score per poem: weighted mean of rhyme, length balance and judge panel, on 0-100."""
 
 from __future__ import annotations
 

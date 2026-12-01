@@ -3,11 +3,14 @@
 #
 # Only poems dated before `cutoff` count (ChatGPT launched 2022-11-30). The date of a page is its known publication
 # date (`date`) or its Wayback capture date, whichever is earlier; pages given as Wayback URLs are fetched from that
-# capture. See src/sintbench/human/parse.py for the fields.
+# capture. See docs/human-reference.md for the fields.
 #
 # kind: contest  entries to a poem contest by members of the public (real, personal poems)
 #       forum    poems people posted on a forum (real, personal poems mixed with chat; filters drop the chat)
 #       site     ready-made example poems written by a site's own writers
+#       news     poems published by a newspaper or news site
+#       edu      example poems on an educational site, such as a school or teaching resource
+#       book     poems from a published book
 
 cutoff: 2022-12-01
 

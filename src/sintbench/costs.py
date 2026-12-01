@@ -1,13 +1,4 @@
-"""Cost estimate for a full run: an upper bound that can't be exceeded, and an expectation from observed usage.
-
-The upper bound assumes every call uses its full output budget (`max_tokens`), every judge call is retried, and input
-tokens are counted pessimistically from the prompt length. It holds as long as failed requests aren't billed and the
-gateway's prices are right. Models without a known price get `FALLBACK_PRICE`, which is deliberately expensive.
-
-The expectation replaces the output budgets with the mean output that each model actually used in earlier calls
-(read from the completion caches), where there are any, and assumes no retries. It keeps the pessimistic input count,
-which is a small share of the cost.
-"""
+"""Run cost estimate: a worst-case upper bound and an expectation from cached usage. See docs/running.md."""
 
 from __future__ import annotations
 
@@ -31,11 +22,11 @@ from sintbench.models import Lineup, Model, Price
 log = logging.getLogger(__name__)
 
 CHARS_PER_TOKEN = 2.5
-"""Pessimistic: our Dutch and English prompts measure 3.2-4 characters per token across providers."""
+"""Below the observed characters per token for Dutch prompts, so token counts err high."""
 TOKENS_PER_MESSAGE = 20
 """Chat template overhead per call."""
 FALLBACK_PRICE = Price(input=15.0, output=75.0)
-"""Assumed for models without a known price; at the top of today's frontier prices, so the bound stays an upper one."""
+"""Deliberately high, so a model without a known price can't break the upper bound."""
 
 
 def estimate_tokens(text: str) -> int:
@@ -44,7 +35,7 @@ def estimate_tokens(text: str) -> int:
 
 
 def gateway_prices(model_info: Iterable[dict]) -> dict[str, Price]:
-    """Prices from LiteLLM's `/model/info` entries; models it has no price for are left out."""
+    """Prices from LiteLLM `/model/info` entries; models without a price are left out."""
     prices = {}
     for entry in model_info:
         info = entry.get("model_info") or {}

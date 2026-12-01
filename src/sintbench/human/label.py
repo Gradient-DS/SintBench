@@ -1,8 +1,7 @@
 """Label scraped poems with one cheap LLM call each: is it a real surprise poem, for whom, and how hard does it tease.
 
-The judges need a roast level per poem (`PoemToJudge.roast_level`); scraped poems have no instruction, so we read the
-level off the poem. The same call catches what the rule filters let through: forum chat around a poem, and poems
-*about* Sinterklaas rather than poems that go with a gift.
+Scraped poems have no instructed roast level, so the judges get the level read off the poem. The same call catches what
+the rule filters let through. See docs/human-reference.md.
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ from sintbench.llm import complete
 from sintbench.paths import CACHE_DIR
 
 LABEL_MODEL = "claude-sonnet-4-6"
-"""Default for gateway labelling; any chat model on the gateway works (`--model`)."""
+"""Default; override with --model."""
 LABEL_CACHE_DIR = CACHE_DIR / "label"
 MAX_TOKENS = 400
 
@@ -87,7 +86,7 @@ def label_poem(text: str, model: str = LABEL_MODEL) -> Label:
 
 
 def load_label_file(path: Path, labeller: str) -> dict[str, Label]:
-    """Read labels made outside the gateway (by hand, or by an assistant reading the poems).
+    """Read labels made without `label_poem`, e.g. by hand.
 
     One JSON object per line with the poem's "id" and the same fields as an LLM answer. `labeller` is recorded as the
     label's model.

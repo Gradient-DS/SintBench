@@ -3,9 +3,7 @@
 Usage:
     uv run python scripts/bench/estimate_cost.py [--samples 3]
 
-Prices come from `price` in benchmark/models.yaml, else from the LiteLLM proxy; models with neither get the
-(expensive) fallback price.
-Observed usage is read from the completion caches under results/cache/.
+Prices come from `price` in benchmark/models.yaml, else from the gateway's model info. See docs/running.md.
 """
 
 from __future__ import annotations

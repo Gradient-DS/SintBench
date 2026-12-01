@@ -1,8 +1,6 @@
-"""The judging rubric: dimensions with anchored 1-5 scales, the prompts, and reading a judge's answer.
+"""Judging rubric: anchored 1-5 dimensions, the prompts, and parsing verdicts.
 
-The judge sees the assignment (when there is one), the requested teasing level and the poem, never the model that
-wrote it. It answers with JSON: a short reason and a 1-5 score per dimension (`docs/benchmark-design.md` §5).
-Rhyme and form are measured by rules elsewhere (`sintbench.rules`), so the rubric leaves them out.
+Rhyme and form are scored by rules instead. See docs/scoring.md.
 """
 
 from __future__ import annotations
@@ -21,8 +19,7 @@ PROMPT_VERSION = "judge-v2"
 
 SCORES = range(1, 6)
 MAX_POEM_CHARS = 4_000
-"""Longer poems are cut before judging. A 16-line poem is ~800 characters, so only runaway answers are affected, and
-the judges' input cost stays bounded."""
+"""Cuts only runaway answers, and bounds the judges' input cost."""
 
 
 @dataclass(frozen=True)
@@ -31,7 +28,7 @@ class Dimension:
 
     key: str
     name: str
-    """Dutch name, as used in the blog post."""
+    """Dutch display name."""
     question: str
     anchors: dict[int, str]
     """A description for every score 1-5: anchoring each step leaves judges less room to default to the middle."""

@@ -1,8 +1,8 @@
-"""Calling models, through the LiteLLM gateway or directly at a provider.
+"""Calling models through a LiteLLM proxy or directly at a provider.
 
 - `gateway`: completions, the answer cache and concurrency
 - `providers`: which route serves a model name, and its client
-- `env`: settings from an env file, with 1Password secret references
+- `env`: settings from an env file
 """
 
 from sintbench.llm.env import load_env_file, load_secrets

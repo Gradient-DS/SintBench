@@ -28,14 +28,14 @@ class Model:
     """A contestant or judge, as configured in `benchmark/models.yaml`."""
 
     name: str
-    """Name on the LiteLLM gateway, or `provider:name` to call the provider directly (`sintbench.llm.providers`)."""
+    """Model name; `provider:name` calls that provider directly (see docs/running.md)."""
     provider: str
     """Model family, used to keep judges from scoring their own family."""
     group: str = ""
     price: Price | None = None
-    """Only for models the gateway has no price for, which includes every model called directly."""
+    """Overrides the gateway's price; needed for directly called models."""
     max_tokens: int | None = None
-    """Judges only: output cap per verdict, reasoning included, for judges that think longer than the default allows."""
+    """Judges only: output cap per verdict, reasoning included."""
 
 
 @dataclass(frozen=True)

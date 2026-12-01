@@ -1,4 +1,4 @@
-"""Shared fixtures. No test talks to the real gateway: model calls go through `fake_gateway` or a fake `complete`."""
+"""Shared fixtures. No test calls a real model API: calls go through `fake_gateway` or a fake `complete`."""
 
 from __future__ import annotations
 

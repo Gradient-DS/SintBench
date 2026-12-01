@@ -1,10 +1,10 @@
 """Score poems from a JSON collection on rhyme scheme and line length balance.
 
-Usage: uv run python scripts/dev/score_poems.py data/private/own_poems.json [--scheme AABB] [--max-diff 3]
+Usage: uv run python scripts/dev/score_poems.py data/private/human_poems.json [--scheme AABB] [--max-diff 3]
 
 The JSON has a "poems" list; each poem has "text" and optionally "recipient", "title" and "scheme", which overrides
---scheme for that poem: AABB, ABAB, ABCB, AAAA, or a poem's own form such as ABBCC (an opening line, then couplets).
-A letter that occurs once per stanza is a free line (`sintbench.rules.scoring_scheme`).
+--scheme for that poem: AABB, ABAB, ABCB, AAAA, or a poem's own form such as ABBCC. A letter that occurs once per
+stanza is a free line (see docs/scoring.md).
 """
 
 from __future__ import annotations

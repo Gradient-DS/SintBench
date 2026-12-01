@@ -1,12 +1,9 @@
-# Models for a SintBench run, by their name on the LiteLLM gateway. A name with a provider prefix, such as
-# `anthropic:claude-opus-5-5`, calls that provider directly with its own key (see src/sintbench/llm/providers.py).
+# Names are gateway (LiteLLM) model names; `provider:name` calls that provider directly. Set `price` ($ per M tokens)
+# for models the gateway doesn't price; without it the estimate assumes a deliberately high fallback. See
+# docs/running.md.
 #
 #   provider  model family; a judge never scores poems from its own family in the headline score
 #   group     frontier | open | small (contestants only), for reporting
-#
-# Prices are read from the gateway (see scripts/bench/estimate_cost.py); add `price` here only for models the gateway
-# doesn't price, which includes every directly called model: {input: dollars per million tokens, output: dollars per
-# million tokens}. Without one, the estimate assumes a fallback price that may be too low for the most expensive models.
 
 contestants:
   - {name: "anthropic:claude-fable-5-2", provider: anthropic, group: frontier, price: {input: 8.0, output: 40.0}}
@@ -23,9 +20,7 @@ contestants:
   - {name: Qwen/Qwen3.8-27B-FP8, provider: qwen, group: small}
   - {name: mistralai/Ministral-3-14B-Instruct-2512, provider: mistral, group: small}
 
-# Judges get `max_tokens` (output cap per verdict, reasoning included) only when they need more than the default in
-# src/sintbench/judges/panel.py. Sonnet 5.5 and Sol scored within ~0.3 of Opus 5.5 and Astra on our own poems, at a
-# half and a quarter of the price; Gemini 3.8 Flash was too lenient (up to 1.2 higher), so Gemini stays on 4-argon.
+# `max_tokens` (output cap per verdict, reasoning included) only for judges that need more than the default.
 judges:
   - {name: "anthropic:claude-sonnet-5-5", provider: anthropic, price: {input: 2.0, output: 10.0}}
   - {name: "openai:gpt-6.2-sol", provider: openai, price: {input: 2.0, output: 10.0}}

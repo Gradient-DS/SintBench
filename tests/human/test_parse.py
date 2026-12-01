@@ -54,11 +54,12 @@ def test_manifest_defaults_and_validation(tmp_path) -> None:
     path = tmp_path / "m.yaml"
     path.write_text(
         "cutoff: 2022-12-01\nsources:\n"
-        "  - id: a\n    kind: forum\n    snapshot: '2010'\n    selector: p\n"
+        "  - id: a\n    kind: forum\n    snapshot: '2010'\n    selector: p\n    trim: true\n"
         "    pages: [http://a, {url: http://b, snapshot: '2015', date: 2014-12-01}]\n"
     )
     manifest = load_manifest(path)
     assert manifest.cutoff == date(2022, 12, 1)
+    assert manifest.sources[0].trim
     a, b = manifest.sources[0].pages
     assert (a.snapshot, a.date) == ("2010", None)
     assert (b.snapshot, b.date) == ("2015", date(2014, 12, 1))

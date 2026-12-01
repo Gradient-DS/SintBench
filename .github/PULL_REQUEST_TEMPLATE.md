@@ -12,4 +12,4 @@
 
 - [ ] `uv run pytest --cov` passes
 - [ ] `uv run pre-commit run --all-files` is clean (ruff, notebook outputs stripped, no secrets)
-- [ ] README or `docs/benchmark-design.md` updated where behavior changed
+- [ ] README or `docs/` updated where behavior changed

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SECRETS_PATH = ROOT / "secrets.env"
-"""Gitignored: API keys, or 1Password references to them (see `secrets.env.example`)."""
+"""Gitignored: API keys (see `secrets.env.example`)."""
 
 BENCHMARK_DIR = ROOT / "benchmark"
 """What defines a run: the challenges and the model lineup."""
@@ -24,10 +24,10 @@ HUMAN_POEMS_PATH = PRIVATE_DIR / "human_poems.json"
 """Scraped human-written reference poems (copyrighted, may name real people)."""
 
 RESULTS_DIR = ROOT / "results"
-"""Gitignored: generated poems, scores and run outputs."""
+"""Gitignored, except runs/."""
 CACHE_DIR = RESULTS_DIR / "cache"
-"""Cached model answers, one subfolder per purpose (e.g. `judge`)."""
+"""Cached model answers, one subfolder per purpose."""
 RUNS_DIR = RESULTS_DIR / "runs"
-"""Committed: the output of full runs (poems, verdicts, scores), one folder per run. The rest of results/ is not."""
+"""Committed: one folder per full run."""
 SCRAPE_CACHE_DIR = CACHE_DIR / "scrape"
 """Fetched web pages for the human reference set, so re-running the scraper needs no network."""
