@@ -46,7 +46,9 @@ class Lineup:
     judges: tuple[Model, ...]
 
 
-def _model(raw: dict) -> Model:
+def parse_model(raw: dict) -> Model:
+    """A model from its record in `benchmark/models.yaml` or in a run's `run.json`."""
+    raw = dict(raw)
     price = raw.pop("price", None)
     return Model(**raw, price=Price(**price) if price else None)
 
@@ -55,6 +57,6 @@ def load_lineup(path: Path = MODELS_PATH) -> Lineup:
     """Read the lineup from `benchmark/models.yaml`, or another file of the same shape."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     return Lineup(
-        contestants=tuple(_model(m) for m in data["contestants"]),
-        judges=tuple(_model(m) for m in data["judges"]),
+        contestants=tuple(parse_model(m) for m in data["contestants"]),
+        judges=tuple(parse_model(m) for m in data["judges"]),
     )

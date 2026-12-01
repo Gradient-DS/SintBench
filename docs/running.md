@@ -38,9 +38,11 @@ Prices come from `price` in `models.yaml`, else from the proxy's model info. Dir
 
 | File | Contents |
 | --- | --- |
-| `poems.jsonl` | one poem per line: challenge, model, text, token usage |
+| `poems.jsonl` | one poem per line: challenge, model, text, token usage; `raw_text` when leaked reasoning or code fences were removed |
 | `verdicts.jsonl` | one judge verdict per line: a score and a reason per dimension |
-| `scores.csv` | one row per poem: rhyme, length balance, panel means, final score, lines written vs asked |
-| `run.json` | settings, lineup, judge prompt version, and the poems or verdicts that failed |
+| `scores.csv` | one row per poem asked for: status, final score, rhyme, length balance, panel means, lines written vs asked |
+| `run.json` | settings, lineup, judge prompt version, judge offsets, and the poems or verdicts that failed |
+
+After a change to the scoring, `uv run python scripts/bench/rescore.py <run id>` rebuilds `scores.csv` from the poems and verdicts without calling a model.
 
 Use `--limit N` or `--challenges sb-001 sb-002` for a pilot. `scripts/bench/try_models.py` sends one challenge to a few models and prints the poems, which is handy for a quick look.
