@@ -19,7 +19,10 @@ Every model writes a poem for each of 50 challenges: a fictional recipient, a fe
 
 ## Run the bench
 
-Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
+You need:
+
+- [uv](https://docs.astral.sh/uv/), which installs Python 3.12 and everything else; espeak-ng for the rhyme check comes bundled.
+- An API key for at least one provider: Anthropic, OpenAI, Mistral or Google, or a [LiteLLM](https://docs.litellm.ai/) proxy in front of any other models. The default lineup assumes a LiteLLM proxy; without one, prefix each model in `benchmark/models.yaml` with its provider.
 
 ```sh
 uv sync
@@ -29,6 +32,10 @@ uv run python scripts/bench/run.py --limit 3 --run-id pilot   # a pilot on 3 cha
 uv run python scripts/bench/run.py                            # the full run
 ```
 
-The models are in `benchmark/models.yaml`. A name like `anthropic:claude-opus-5-5` calls that provider directly (`anthropic`, `openai`, `mistral`, `google`); other names go to a [LiteLLM](https://docs.litellm.ai/) proxy. Results land in `results/runs/<run id>/`. An interrupted run picks up where it stopped when you start it again.
+A model name like `anthropic:claude-opus-5-5` calls that provider directly (`anthropic`, `openai`, `mistral`, `google`); other names go to the LiteLLM proxy. Results land in `results/runs/<run id>/`. An interrupted run picks up where it stopped when you start it again.
 
-More in [docs/](docs/README.md).
+More in [docs/](docs/README.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Code: [MIT](LICENSE). Challenges, rhyme labels and run results: [CC BY 4.0](LICENSE-DATA).

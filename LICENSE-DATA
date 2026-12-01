@@ -1,0 +1,15 @@
+The benchmark data in this repository is licensed under the Creative Commons Attribution 4.0 International
+License (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/legalcode
+
+This covers:
+
+- benchmark/challenges.yaml (the challenges)
+- data/labels/ (hand-labelled rhyme pairs)
+- results/runs/ (generated poems, judge verdicts and scores)
+
+You may share and adapt it for any purpose, as long as you give appropriate credit ("SintBench, Gradient Data Science"), link
+to the license, and indicate if changes were made.
+
+The code is licensed separately under the MIT License (see LICENSE). Model outputs in results/runs/ are also subject
+to the terms of the providers that generated them. Scraped human-written poems are not part of this repository and
+are not covered by either license.

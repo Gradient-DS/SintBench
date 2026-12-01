@@ -3,6 +3,8 @@ name = "sintbench"
 version = "0.1.0"
 description = "Benchmark for Dutch Sinterklaas poems written by LLMs"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-DATA"]
 authors = [
     { name = "Douwe van der Heijden", email = "douwe@gradient-ds.com" }
 ]
