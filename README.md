@@ -1,3 +1,5 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/sintbench-logo-dark.svg">
   <img src="assets/sintbench-logo-light.svg" alt="SintBench" width="420">
@@ -6,6 +8,8 @@
 [![tests](https://github.com/Gradient-DS/SintBench/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Gradient-DS/SintBench/actions/workflows/tests.yml)
 [![security](https://github.com/Gradient-DS/SintBench/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Gradient-DS/SintBench/actions/workflows/security.yml)
 [![coverage](https://raw.githubusercontent.com/Gradient-DS/SintBench/python-coverage-comment-action-data/badge.svg)](https://htmlpreview.github.io/?https://github.com/Gradient-DS/SintBench/blob/python-coverage-comment-action-data/htmlcov/index.html)
+
+</div>
 
 A benchmark for how well LLMs write Dutch Sinterklaas poems: short, rhyming, personal and a little bit mean.
 
