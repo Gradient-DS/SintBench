@@ -2,7 +2,7 @@
 
 A benchmark for how well LLMs write Dutch Sinterklaas poems: short, rhyming, personal and a little bit mean.
 
-> Status: early. The rhyme checker, scheme scoring, a first draft of the 50 challenges and a model-calling script work; the generation pipeline and judges don't exist yet. See [docs/benchmark-design.md](docs/benchmark-design.md) for the full design.
+> Status: early. The rhyme checker, scheme scoring, a first draft of the 50 challenges, a model-calling script and the judge panel work; the full generation and judging pipeline doesn't exist yet. See [docs/benchmark-design.md](docs/benchmark-design.md) for the full design.
 
 ## What it measures
 
@@ -18,7 +18,7 @@ Poems are scored in two groups, reported separately:
 
 **Kwaliteit (quality), LLM judges**
 
-Scored 1–5 by a panel of judge models from different providers:
+Scored 1–5 by a panel of five judge models, each from a different provider (`src/sintbench/judges.py`):
 
 - Creativiteit: surprising images, jokes and rhymes
 - Verhaallijn: one consistent storyline, no lines that exist only for the rhyme
@@ -57,7 +57,10 @@ Scripts log progress and errors to stderr (poems and reports go to stdout). Set 
 
 The rhyme checker (`src/sintbench/rhyme.py`) converts line endings to phonemes with espeak-ng and compares them from the last stressed vowel, so a phrase can rhyme with a single word ("weet je / Margreetje").
 
-`notebooks/inspect_poems.ipynb` shows scores per poem and a line-by-line view. Clear its outputs before committing.
+Notebooks (clear their outputs before committing):
+
+- `notebooks/inspect_poems.ipynb`: rule-based scores per poem and a line-by-line view.
+- `notebooks/judge_poems.ipynb`: run the judge panel on one poem and compare the judges' scores and reasons. Reads the key from `secrets.env` itself; judge answers are cached in `results/cache/`.
 
 ### Calling models
 

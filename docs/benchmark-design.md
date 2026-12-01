@@ -145,9 +145,9 @@ Six is the maximum; if early results show two dimensions are highly correlated (
 
 ### Judge setup
 
-- **Panel of three judges**: two frontier models from different providers plus the strongest open-weight model, averaged. A judge doesn't score poems from its own model family in the headline score; we report self-judgment separately, which is a nice side finding for the post.
+- **Panel of five judges**, each from a different provider, averaged: Claude Sonnet 4.6 (Anthropic), Gemini 2.5 Pro (Google), GPT-4.1 (OpenAI), Mistral Large 4 (Mistral) and Kimi K3 (Moonshot), the strongest model per provider on the gateway today (`DEFAULT_PANEL` in `src/sintbench/judges.py`). A judge doesn't score poems from its own model family in the headline score; we report self-judgment separately, which is a nice side finding for the post.
 - **Blind**: the judge doesn't see which model wrote the poem.
-- **Fixed, versioned judge prompts**; all judge outputs cached so we can recompute scores without new calls.
+- **Fixed, versioned judge prompts** (`PROMPT_VERSION`), with rubric and answers in English and the poem in Dutch. The judge answers in JSON with a reason before each score; an unparseable answer is asked again once. All judge outputs are cached on disk, so we can recompute scores without new calls.
 - **Human check, kept small**: one person (the author) rates about 40 poems, spread over models and categories, on the same rubric. Roughly 2 minutes per poem, so about 80 minutes in total. With one rater this is a sanity check, not a validation study: we report the correlation per dimension, and drop or rework a dimension if the judges clearly disagree with the human.
 - **Pairwise round (optional, phase 6)**: for a sample of challenges, show a judge two poems for the same challenge and ask which is better (both orders, to cancel position bias). Aggregate with Bradley-Terry into a ranking. Pairwise judging is often more reliable than absolute scores for humor, and "head-to-head" results are fun to show.
 
@@ -162,7 +162,7 @@ Final selection is the author's; this is the starting proposal. All models go th
 | Open weight, small | one or two models in the 7–30B range | can a model you run yourself write a decent poem? |
 | European / Dutch-focused | EuroLLM or another Dutch-tuned model, if available on the gateway | Dutch is a smaller language; does focused training help? |
 
-Exact versions are pinned in config at run time and listed in the post. Judges: Claude Opus 5.5, Gemini, and the best-scoring open-weight model from a pilot run (decided before the full run, so the choice isn't influenced by the final results).
+Exact versions are pinned in config at run time and listed in the post. Judges: see §5. Opus 5.5 and a current OpenAI flagship aren't on the gateway yet; if they are added before the full run, they replace Sonnet 4.6 and GPT-4.1 as judges.
 
 ## 7. Budget estimate
 
