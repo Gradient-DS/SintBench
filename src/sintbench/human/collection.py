@@ -1,12 +1,6 @@
-"""Build the human reference collection from a manifest and save it as `data/private/human_poems.json`.
+"""Build data/private/human_poems.json.
 
-The file has the same shape as `own_poems.json` (a "poems" list with "text", "title", "recipient"), so the existing
-scripts and notebooks read it, plus provenance and filter results per poem. Rejected candidates go to a separate
-"rejected" list for review.
-
-Manual decisions live in each record's `manual` field ({"keep": bool, "note": str}); LLM labels (see `label.py`) in
-`label`. Both are carried over by poem id when the collection is rebuilt. A manual decision overrides everything; a
-label saying the text is not a surprise poem drops it.
+Manual decisions and labels carry over by poem id, and a manual decision overrides everything.
 """
 
 from __future__ import annotations
@@ -58,7 +52,7 @@ def collect(source: Source, *, offline: bool = False) -> tuple[list[Candidate], 
 
 
 def _reason_key(reason: str) -> str:
-    """Group rejection reasons for the summary: "rhyme 0.31 (AABB)" → "rhyme", "4 lines" → "lines"."""
+    """Group rejection reasons for the summary: "rhyme 0.31 (AABB)" → "low rhyme", "4 lines" → "line count"."""
     if reason.startswith("rhyme"):
         return "low rhyme"
     if reason.endswith(" lines"):

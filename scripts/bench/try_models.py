@@ -5,7 +5,7 @@ Usage:
     uv run python scripts/bench/try_models.py [--challenge sb-001] [--models a b c]
         [--out results/try.json]
 
-The --out file uses the same format as data/private/own_poems.json, so the notebook can load it.
+The --out file is a poem collection, as read by scripts/dev/score_poems.py.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ DEFAULT_MODELS = ["openai/gpt-oss-120b", "zai-org/GLM-5.3", "claude-sonnet-4-6"]
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--list", action="store_true", help="list the models the gateway offers and exit")
+    parser.add_argument("--list", action="store_true", help="list the models your keys can reach and exit")
     parser.add_argument("--challenge", default="sb-001", help="challenge id from benchmark/challenges.yaml")
     parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     parser.add_argument("--out", type=Path, help="save the poems as JSON")

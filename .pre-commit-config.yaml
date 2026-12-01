@@ -1,4 +1,4 @@
-# Org baseline (security-ci pre-commit/) plus nbstripout. Fast checks only; tests run in CI.
+# Fast checks only; tests run in CI.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

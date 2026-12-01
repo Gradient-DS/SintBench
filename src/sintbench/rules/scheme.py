@@ -1,15 +1,4 @@
-"""Score how well a poem follows an instructed rhyme scheme.
-
-The scheme (e.g. "AABB", "ABAB") repeats over the poem; each repetition is a stanza. Within a stanza, lines with the
-same letter must rhyme (required pairs) and lines with different letters must not (forbidden pairs). A letter "x"
-marks a free line that is neither.
-
-Scoring, per `docs/benchmark-design.md` §4.1:
-
-- required score: perfect rhyme counts 1, near rhyme 0.5, anything else 0;
-- violations: forbidden pairs that rhyme perfectly (near rhymes between them are not penalized);
-- score = required score × (1 − share of forbidden pairs that are violations).
-"""
+"""Score adherence to a repeating rhyme scheme; `x` marks a free line. See docs/scoring.md."""
 
 from __future__ import annotations
 
@@ -37,7 +26,7 @@ class PairResult:
 
 @dataclass(frozen=True)
 class SchemeScore:
-    """How well a poem follows a rhyme scheme; see the module docstring for the scoring."""
+    """How well a poem follows a rhyme scheme; scoring is described in docs/scoring.md."""
 
     scheme: str
     lines: tuple[str, ...]
@@ -73,13 +62,7 @@ class SchemeScore:
 
 
 def scoring_scheme(scheme: str) -> str:
-    """The scheme to score with, where letters without a partner become free lines.
-
-    A letter that occurs only once per stanza (A and C in ABCB) has no partner, so it becomes a free line instead of a
-    line that must not rhyme.
-
-    Works for the common schemes and for a poem's own form, e.g. "ABBCCDD" for an opening line followed by couplets.
-    """
+    """The scheme to score with: a letter without a partner in its stanza becomes a free line."""
     scheme = scheme.strip()
     if not re.fullmatch(r"[A-Za-z]+", scheme):
         raise ValueError(f"a rhyme scheme is letters only, with {FREE!r} for a free line: {scheme!r}")

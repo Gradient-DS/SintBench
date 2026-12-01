@@ -1,17 +1,6 @@
-"""Call models: chat completions with a disk cache and a cap on concurrent requests.
+"""Chat completions with a disk answer cache and a process-wide concurrency cap. See docs/running.md.
 
-Models are called through Gradient's LiteLLM gateway, or directly at a provider when the name has a provider prefix
-such as `anthropic:claude-opus-5-5` (see `providers`). Configuration comes from the environment:
-
-- `LITELLM_KEY` and `LITELLM_BASE_URL` (default `http://localhost:4000/v1`, a local port-forward) for the gateway.
-- `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `MISTRAL_API_KEY`, `GEMINI_API_KEY` for direct calls to those providers.
-- `SINTBENCH_MAX_CONCURRENCY`: requests in flight at once, across all threads and providers (default 20).
-
-Completions can be cached on disk (`cache_dir`), keyed by model, prompts and token limit, so re-running an analysis or
-a notebook doesn't pay for the same call twice. Changing a prompt changes the key, so stale answers are never reused.
-
-Concurrency uses threads rather than asyncio: the work is waiting on HTTP, threads work the same in scripts and in
-Jupyter (which already runs an event loop), and the synchronous OpenAI client stays simple to debug.
+Threads, not asyncio, so it also works inside Jupyter's event loop.
 """
 
 from __future__ import annotations
@@ -56,11 +45,11 @@ class Completion:
 def list_models() -> list[str]:
     """Models on every route that has a key: gateway names as they are, direct ones with their provider prefix.
 
-    A route that has a key but can't be reached (e.g. no port-forward to the gateway) is logged and skipped.
+    A route that has a key but can't be reached (e.g. unreachable) is logged and skipped.
     """
     configured = [provider for provider in routes() if has_key(provider)]
     if not configured:
-        raise RuntimeError("no API key is set for the gateway or any provider; see the README.")
+        raise RuntimeError("no API key is set for the gateway or any provider; see docs/running.md.")
     names = []
     for provider in configured:
         prefix = "" if provider is GATEWAY else provider.name + PREFIX_SEPARATOR
@@ -103,7 +92,7 @@ def complete(
     Safe to call from many threads; at most `MAX_CONCURRENCY` requests run at once.
 
     Args:
-        model: a gateway model name, or `provider:name` to call a provider directly (see `providers`).
+        model: model name (see `providers.route`).
         max_tokens: cap on output tokens, reasoning included for most reasoning models. None uses the provider's
             default, which leaves the cost of a call unbounded.
         cache_dir: reuse and store answers here. None disables caching.

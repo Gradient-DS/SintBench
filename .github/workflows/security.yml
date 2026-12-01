@@ -1,7 +1,6 @@
 name: Security Scanning
 
-# Shared scans from Gradient-DS/security-ci: gitleaks (full history), Bandit on the Python code and pip-audit on
-# uv.lock, plus the pre-commit hooks as a backstop. `gate` is the single check to require on main.
+# `gate` is the single check to require on main.
 on:
   push:
     branches: [main]

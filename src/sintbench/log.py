@@ -1,10 +1,4 @@
-"""Logging setup for scripts.
-
-Library modules only call `logging.getLogger(__name__)`; scripts call `setup_logging()` once at startup. Logs go to
-stderr, so a script's real output (poems, reports) on stdout stays clean, and optionally to a file as well.
-
-The level comes from the `level` argument, else the `SINTBENCH_LOG_LEVEL` environment variable, else INFO.
-"""
+"""Logging for scripts: stderr (keeps stdout for output), an optional file, level from SINTBENCH_LOG_LEVEL."""
 
 from __future__ import annotations
 

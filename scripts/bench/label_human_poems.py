@@ -2,14 +2,13 @@
 
 Usage:
     uv run python scripts/bench/label_human_poems.py [--model M] [--limit N]
-    uv run python scripts/bench/label_human_poems.py --from-file labels.jsonl --labeller NAME   # no gateway
+    uv run python scripts/bench/label_human_poems.py --from-file labels.jsonl --labeller NAME   # no model calls
 
---from-file applies labels made elsewhere (by hand, or by an assistant reading the poems): one JSON object per line,
+--from-file applies labels made elsewhere, one JSON object per line:
 {"id": ..., "surprise_poem": ..., "clean": ..., "recipient": ..., "relation": ..., "roast_level": ...}.
 
-Labels every kept poem in data/private/human_poems.json that has no label yet, then moves poems labelled as not a
-surprise poem to "rejected". Answers are cached in results/cache/label/. Labels and manual decisions survive a
-re-scrape. Poems labelled "clean": false still contain chat or an introduction: fix or drop them by hand.
+Labels the unlabelled kept poems in data/private/human_poems.json and moves non-surprise poems to "rejected".
+Poems labelled "clean": false still contain chat or an introduction: fix or drop them by hand.
 """
 
 from __future__ import annotations

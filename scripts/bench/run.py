@@ -5,7 +5,7 @@ Usage:
     uv run python scripts/bench/run.py --limit 3 --run-id pilot   # the first 3 challenges, to check before spending
     uv run python scripts/bench/run.py --challenges sb-001 sb-002 --log-file results/run.log
 
-Safe to run again after a failure: every answer is cached, so only missing calls are made. Check the cost first with
+Safe to run again after a failure: answers are cached, so only missing calls are made. Check the cost first with
 scripts/bench/estimate_cost.py.
 """
 

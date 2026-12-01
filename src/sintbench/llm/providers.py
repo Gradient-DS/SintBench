@@ -1,12 +1,6 @@
-"""Where a model is called: Gradient's LiteLLM gateway, or a provider's own API with your own key.
+"""Routes a model name to the LiteLLM gateway, or to a provider directly with a `provider:name` prefix.
 
-A model name with a provider prefix goes straight to that provider: `anthropic:claude-opus-5-5`,
-`openai:gpt-6.2-astra`. Any other name goes to the gateway, as the gateway names it (`gemini-2.5-pro`,
-`zai-org/GLM-5.3`). The prefix uses a colon because gateway names already contain slashes (`openai/gpt-oss-120b`).
-
-Every route speaks the OpenAI chat completions API, so one client type serves all of them. Keys come from the
-environment, under each provider's usual variable name; a route without its key fails only when it is used.
-Adding a provider with an OpenAI-compatible endpoint is one entry in `PROVIDERS`.
+The separator is a colon because gateway names already contain slashes (`openai/gpt-oss-120b`).
 """
 
 from __future__ import annotations
@@ -46,10 +40,10 @@ class Provider:
 
 GATEWAY = Provider(
     name="gateway",
-    base_url="http://localhost:4000/v1",  # a local `kubectl port-forward` to the gateway
+    base_url="http://localhost:4000/v1",  # LiteLLM's default port; override with LITELLM_BASE_URL
     key_env="LITELLM_KEY",
     base_url_env="LITELLM_BASE_URL",
-    extra_body={"disable_fallbacks": True},  # the answer must really come from the model we asked for
+    extra_body={"disable_fallbacks": True},  # never let the gateway substitute another model
 )
 
 PROVIDERS = {
@@ -93,7 +87,7 @@ def client(provider: str) -> OpenAI:
     spec = GATEWAY if provider == GATEWAY.name else PROVIDERS[provider]
     key = os.environ.get(spec.key_env)
     if not key:
-        raise RuntimeError(f"{spec.key_env} is not set; it is needed for {spec.name} models (see the README).")
+        raise RuntimeError(f"{spec.key_env} is not set; it is needed for {spec.name} models (see docs/running.md).")
     base_url = os.environ.get(spec.base_url_env, spec.base_url) if spec.base_url_env else spec.base_url
     log.info("%s at %s", spec.name, base_url)
     return OpenAI(

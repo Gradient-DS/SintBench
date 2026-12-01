@@ -22,10 +22,9 @@ from sintbench.models import Model, load_lineup
 log = logging.getLogger(__name__)
 
 MAX_TOKENS = 4_000
-"""Default output cap per verdict, reasoning included; it bounds the cost. Most judges use under 1.5k tokens. Judges
-that think at length (up to ~9k tokens) get their own cap in `benchmark/models.yaml`."""
+"""Default output cap per verdict, reasoning included; judges that think at length override it in models.yaml."""
 ATTEMPTS = 3
-"""An unusable answer is asked again, up to twice: GLM-5.3 now and then answers empty twice in a row."""
+"""An unusable answer is asked again; some models occasionally answer empty several times in a row."""
 
 
 def default_panel() -> tuple[Model, ...]:

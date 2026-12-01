@@ -1,10 +1,4 @@
-"""Rule-based scores ("Vorm"), all offline.
-
-- `rhyme`: do two lines rhyme (phonemes via the bundled espeak-ng)
-- `scheme`: does a poem follow an instructed rhyme scheme
-- `length`: are rhyme partners about equally long
-- `poem`: all of the above for one poem, plus a per-line view
-"""
+"""Rule-based scores ("Vorm"): rhyme, rhyme scheme and line-length balance, all offline. See docs/scoring.md."""
 
 from sintbench.rules.length import MAX_SYLLABLE_DIFF, LengthBalance, length_balance, syllable_count
 from sintbench.rules.poem import LineDetail, RuleScores, line_details, score_rules

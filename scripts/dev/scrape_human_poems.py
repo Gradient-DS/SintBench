@@ -3,9 +3,9 @@
 Usage:
     uv run python scripts/dev/scrape_human_poems.py [--source ID ...] [--offline] [--out PATH]
 
-Pages are cached in results/cache/scrape/, so a second run (or --offline) needs no network. Manual decisions in the
-output file ("manual": {"keep": false, "note": "..."}) are kept when the file is rebuilt. The poems are copyrighted
-and may name real people: the output stays in the gitignored data/private/.
+Pages are cached in results/cache/scrape/, so a second run (or --offline) needs no network.
+Manual decisions and labels in the output file are kept when it is rebuilt.
+The poems are copyrighted and may name real people, so the output stays in the gitignored data/private/.
 """
 
 from __future__ import annotations

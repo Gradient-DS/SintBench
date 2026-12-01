@@ -1,13 +1,6 @@
-"""Decide whether two Dutch verse lines rhyme.
+"""Dutch rhyme detection with espeak-ng.
 
-The end of each line is converted to phonemes with espeak-ng (bundled through the `espeakng-loader` wheel, so
-no system install is needed). The rime is everything from the rhyme vowel to the end of the line, across word
-boundaries, so a phrase like "weet je" can rhyme with a single word like "Margreetje".
-
-The rhyme vowel is the last stressed full vowel of the line. Stress on trailing clitics ("je", "het", ...) is
-ignored, and when espeak marks no stress at all we fall back to the last full vowel. espeak sometimes stresses the
-wrong syllable, mostly in names; to cope with that, two endings also count as a perfect rhyme when the rime of one
-line matches the end of the other line and starts on a full vowel there.
+Phonemize line ends and compare rimes from the last stressed full vowel, across word boundaries. See docs/scoring.md.
 """
 
 from __future__ import annotations
@@ -32,8 +25,7 @@ SCHWA = "ə"
 STRESS_MARKS = "ˈˌ"
 SYMBOL_EQUIVALENTS = {"ɒ": "ɔ", "æ": "ɛ", "ʌ": "ɑ", "ɔː": "oː", "ɾ": "r"}
 """Symbols merged before comparing. ɒ, æ and ʌ are English vowels espeak emits for loanwords ("laptop"); ɔː is how
-espeak sometimes writes "oo" before r ("voor" vs "door"); ɾ is a variant r. Diphthongs like ʌʊ are separate symbols
-and are not affected."""
+espeak sometimes writes "oo" before r ("voor" vs "door"); ɾ is a variant r."""
 
 
 class RhymeKind(StrEnum):

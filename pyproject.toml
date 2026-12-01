@@ -37,7 +37,7 @@ notebook = [
 [tool.uv]
 default-groups = ["dev", "notebook"]
 
-# Follows the org baseline (pre-commit/ruff-baseline.toml in Gradient-DS/security-ci): rules may be added, not removed.
+# Lint baseline: add rules, don't remove them.
 [tool.ruff]
 line-length = 120
 target-version = "py312"

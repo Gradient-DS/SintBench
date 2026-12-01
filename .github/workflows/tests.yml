@@ -30,7 +30,6 @@ jobs:
       - name: Install
         run: uv sync --locked
 
-      # Fails below the coverage threshold in pyproject.toml ([tool.coverage.report] fail_under).
       - name: Tests with coverage
         run: uv run pytest --cov
 

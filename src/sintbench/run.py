@@ -1,18 +1,4 @@
-"""A full benchmark run: every contestant writes poems for every challenge and the judge panel scores them.
-
-The results are written as plain files that can be committed and browsed.
-
-Every model answer is cached (`results/cache/`), so a run that fails halfway is resumed by running it again: finished
-calls come from the cache and only the missing ones are made. Poems that couldn't be generated are listed in
-`run.json` and left out of judging.
-
-Output, in `results/runs/<run id>/`:
-
-- `poems.jsonl`: one generated poem per line, with the challenge, model and token usage;
-- `verdicts.jsonl`: one judge verdict per line, with a score and a reason per dimension;
-- `scores.csv`: one row per poem with the rule scores, the panel means and the final score;
-- `run.json`: settings, lineup and failures, so the numbers can be traced to how they were made.
-"""
+"""A full benchmark run: generate, judge and score poems. See docs/running.md for the output files."""
 
 from __future__ import annotations
 
@@ -45,7 +31,7 @@ class Poem:
     challenge: Challenge
     model: Model
     sample: int
-    """1-based; each sample has its own cache folder, so samples of the same prompt are separate calls."""
+    """1-based; samples get separate cache folders, so they aren't cache hits of each other."""
     completion: Completion
 
     @property

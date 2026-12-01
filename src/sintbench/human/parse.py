@@ -1,17 +1,6 @@
-"""The source manifest and turning a fetched page into poem candidates.
+"""Load the source manifest (benchmark/human_sources.yaml) and extract poem candidates from fetched HTML.
 
-Each source in `benchmark/human_sources.yaml` lists its pages and says where the poems are (a CSS selector) and how
-one match divides into poems (`split`):
-
-- `element`: every match is one poem;
-- `headings`: a match is a container; a heading (h1–h6) starts a new poem and becomes its title;
-- `separator`: a match holds several poems, divided by lines matching the source's `separator` regex.
-
-For pages without usable markup, `pattern` (a regex on the raw HTML, group 1 is the poem) replaces the selector.
-`exclude` lists CSS selectors removed first, such as quoted posts and signatures on a forum. `trim` cuts
-non-rhyming text around a poem (see `clean.trim_chat`).
-A page may be given as a Wayback URL (`https://web.archive.org/web/<timestamp>id_/<url>`): it is split into its
-original URL and snapshot.
+See docs/human-reference.md.
 """
 
 from __future__ import annotations

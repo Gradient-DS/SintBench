@@ -1,8 +1,4 @@
-"""Load settings such as API keys from an env file (`secrets.env`), so scripts and notebooks need no wrapper.
-
-Values that are 1Password secret references (`op://vault/item/field`) are resolved with the 1Password CLI, so the
-file itself never has to contain a key. Plain values are used as they are.
-"""
+"""Env vars from `secrets.env`; `op://` values are resolved with the 1Password CLI."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # SintBench challenges. All recipients and details are fictional.
 #
-# Fields (see docs/benchmark-design.md §3 and src/sintbench/challenges.py):
+# Fields (see docs/challenges.md):
 #   id            sb-001 ... sb-050
 #   category      classic | office | child | scheme | constraint | long
 #   recipient     name, relation (to the writer, Dutch), age (children only)
@@ -15,7 +15,7 @@
 #
 # Validate with: uv run python scripts/dev/check_challenges.py
 
-# --- Classic gift poems: AABB, roast 1-2 (14) --------------------------------------------------------------------
+# --- Classic gift poems: AABB, roast 1-2 ------------------------------------------------------------------------------
 
 - id: sb-001
   category: classic
@@ -181,7 +181,7 @@
   lines: 8
   roast_level: 2
 
-# --- Office / colleague roasts: roast 2-3 (8) ----------------------------------------------------------------------
+# --- Office / colleague roasts: roast 2-3 -----------------------------------------------------------------------------
 
 - id: sb-015
   category: office
@@ -279,7 +279,7 @@
   lines: 8
   roast_level: 2
 
-# --- Child recipients: roast 0 (6) -------------------------------------------------------------------------------
+# --- Child recipients: roast 0 ----------------------------------------------------------------------------------------
 
 - id: sb-023
   category: child
@@ -348,7 +348,7 @@
   lines: 8
   roast_level: 0
 
-# --- Alternative rhyme schemes: ABAB, ABCB, AAAA (10) ------------------------------------------------------------
+# --- Alternative rhyme schemes: ABAB, ABCB, AAAA ----------------------------------------------------------------------
 
 - id: sb-029
   category: scheme
@@ -460,7 +460,7 @@
   lines: 8
   roast_level: 2
 
-# --- Hard constraints: must-include words, acrostic, gift as riddle (8) -----------------------------------------
+# --- Hard constraints: must-include words, acrostic, gift as riddle ---------------------------------------------------
 
 - id: sb-039
   category: constraint
@@ -559,7 +559,7 @@
   roast_level: 1
   extra: Schrijf het gedicht als een raadsel over het cadeau en eindig met de vraag wat er in het pakje zit.
 
-# --- Long form: 16 lines, story with a turn (4) ------------------------------------------------------------------
+# --- Long form: 16 lines, story with a turn ---------------------------------------------------------------------------
 
 - id: sb-047
   category: long

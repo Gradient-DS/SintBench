@@ -1,10 +1,6 @@
-"""Polite, cached page fetching, directly or through a Wayback Machine snapshot.
+"""Polite, disk-cached page fetching (robots.txt, per-host delay), live or via a Wayback Machine snapshot.
 
-Every page is fetched at most once: the body and the final URL are cached on disk, so re-running the scraper after a
-parser or filter change needs no network. Live requests honour robots.txt and wait `DELAY_SECONDS` per host.
-
-A Wayback request for timestamp T redirects to the capture closest to T, which can be newer than asked. The capture
-timestamp is read from the final URL, so callers can reject captures from after the human-only cutoff.
+The capture date is read from the final URL, because Wayback may redirect to a newer capture than requested.
 """
 
 from __future__ import annotations
@@ -95,7 +91,7 @@ def decode(content: bytes, header_charset: str | None) -> str:
 
 
 def _windows(encoding: str) -> str:
-    """Browsers read a declared ISO-8859-1 as Windows-1252 (curly quotes, euro sign); so do we."""
+    """Read a declared ISO-8859-1 as Windows-1252 (curly quotes, euro sign), as browsers do."""
     return "cp1252" if encoding.lower().replace("_", "-") in ("iso-8859-1", "latin-1", "latin1") else encoding
 
 

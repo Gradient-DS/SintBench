@@ -1,14 +1,6 @@
-"""Clean poem candidates and decide which ones enter the human reference set.
+"""Filters that decide which scraped candidates enter the human reference set.
 
-Automatic checks, cheapest first, each with a reason that ends up in the output file:
-
-1. date: dated before the cutoff (unknown dates are rejected: we can't vouch for them being human);
-2. template: fill-in blanks such as "[naam]" or "......";
-3. length: 6–60 verse lines;
-4. language: reads as Dutch (share of common Dutch function words);
-5. genre: mentions Sinterklaas, Piet, a surprise, a gift or pakjesavond;
-6. rhyme: the best-fitting common scheme scores at least `MIN_RHYME` (phonetic, so it runs last);
-7. duplicate: near-identical to a poem kept earlier (poems get copied between sites a lot).
+Cheapest checks first, phonetic rhyme last. See docs/human-reference.md.
 """
 
 from __future__ import annotations
@@ -31,7 +23,7 @@ DUPLICATE_JACCARD = 0.6
 SHINGLE = 4
 
 SCHEMES = {name: scoring_scheme(name) for name in ("AABB", "ABAB", "ABCB", "AAAA")}
-"""Common scheme → scoring scheme, as in `Challenge.scoring_scheme` (A and C in ABCB are free lines)."""
+"""Common scheme → scoring scheme."""
 
 TEMPLATE = re.compile(
     r"\[[^\]]*\]"  # [naam], [stagiaire]
