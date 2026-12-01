@@ -19,7 +19,7 @@ from pathlib import Path
 from sintbench.challenges import GENERATION_MAX_TOKENS, load_challenges, render_prompt
 from sintbench.llm import complete, list_models, load_secrets, map_concurrently
 from sintbench.log import setup_logging
-from sintbench.rules import score_rules
+from sintbench.rules import clean_poem, score_rules
 
 log = logging.getLogger("try_models")
 
@@ -54,17 +54,23 @@ def main() -> None:
     for model, completion in zip(args.models, completions, strict=True):
         if isinstance(completion, Exception):
             continue  # complete() already logged the error
-        rules = score_rules(completion.text, scheme)
-        if len(rules.lines) != challenge.lines:
-            log.warning("%s: wrote %d lines, asked for %d", model, len(rules.lines), challenge.lines)
-        print(f"== {model}\n{completion.text}")
-        print(f"\n({len(rules.lines)} lines, rhyme {rules.rhyme.score:.0%}, length balance {rules.length.score:.0%})\n")
+        text = clean_poem(completion.text)
+        if not text:
+            log.error("%s: no poem in the answer (empty, or reasoning that can't be separated from it)", model)
+            continue
+        rules = score_rules(text, scheme, lines_asked=challenge.lines)
+        if rules.lines_written != challenge.lines:
+            log.warning("%s: wrote %d lines, asked for %d", model, rules.lines_written, challenge.lines)
+        print(f"== {model}\n{text}")
+        print(
+            f"\n({rules.lines_written} lines, rhyme {rules.rhyme.score:.0%}, length balance {rules.length.score:.0%})\n"
+        )
         poems.append(
             {
                 "name": model,
                 "model": model,
                 "challenge": challenge.id,
-                "text": completion.text,
+                "text": text,
                 "seconds": round(completion.seconds, 1),
                 "prompt_tokens": completion.prompt_tokens,
                 "completion_tokens": completion.completion_tokens,

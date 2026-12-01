@@ -12,19 +12,16 @@ scripts/bench/estimate_cost.py.
 from __future__ import annotations
 
 import argparse
-import csv
 import logging
-from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from statistics import mean
 
 from sintbench.challenges import SAMPLES_PER_CHALLENGE, load_challenges
 from sintbench.llm import load_secrets
 from sintbench.log import setup_logging
 from sintbench.models import load_lineup
 from sintbench.paths import RUNS_DIR
-from sintbench.run import generate_poems, judge_run, write_run
+from sintbench.run import generate_poems, judge_run, leaderboard, write_run
 
 log = logging.getLogger("run")
 
@@ -56,18 +53,11 @@ def main() -> None:
 
     poems, failures = generate_poems(lineup, challenges, samples=args.samples)
     panels = judge_run(poems, lineup.judges)
-    write_run(out_dir, poems, panels, lineup, failures, args.samples)
+    rows = write_run(out_dir, poems, panels, lineup, failures, args.samples, challenges)
 
-    totals = defaultdict(list)
-    with (out_dir / "scores.csv").open(encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            if row["total"]:
-                totals[row["model"]].append(float(row["total"]))
-    print(f"\n{'model':<48}{'poems':>6}{'mean total':>12}")
-    for model, values in sorted(totals.items(), key=lambda kv: -mean(kv[1])):
-        print(f"{model:<48}{len(values):>6}{mean(values):>12.1f}")
+    print("\n" + leaderboard(rows))
     if failures:
-        print(f"\n{len(failures)} poems failed to generate; see run.json. Run again to retry them.")
+        print(f"\n{len(failures)} poems failed to generate and score 0; see run.json. Run again to retry them.")
 
 
 if __name__ == "__main__":

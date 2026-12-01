@@ -1,10 +1,11 @@
 """Score poems from a JSON collection on rhyme scheme and line length balance.
 
-Usage: uv run python scripts/dev/score_poems.py data/private/human_poems.json [--scheme AABB] [--max-diff 3]
+Usage: uv run python scripts/dev/score_poems.py data/private/human_poems.json [--scheme auto] [--max-diff 3]
 
 The JSON has a "poems" list; each poem has "text" and optionally "recipient", "title" and "scheme", which overrides
---scheme for that poem: AABB, ABAB, ABCB, AAAA, or a poem's own form such as ABBCC. A letter that occurs once per
-stanza is a free line (see docs/scoring.md).
+--scheme for that poem. A scheme is "auto" (every line needs a rhyme partner at most two lines away, whatever the
+form), or a fixed one: AABB, ABAB, ABCB, AAAA, or a poem's own form such as ABBCC. In a fixed scheme a letter that
+occurs once per stanza is a free line (see docs/scoring.md).
 """
 
 from __future__ import annotations
@@ -18,13 +19,15 @@ from sintbench.rules import score_rules, scoring_scheme
 from sintbench.rules.length import MAX_SYLLABLE_DIFF, LengthBalance
 from sintbench.rules.scheme import SchemeScore
 
+AUTO = "auto"
+
 
 def _report(name: str, score: SchemeScore, balance: LengthBalance) -> None:
     kinds = Counter(p.result.kind.value for p in score.required)
     print(
         f"\n== {name}: rhyme {score.score:.0%} (required {score.required_score:.0%}, "
         f"{len(score.violations)} violations), length balance {balance.score:.0%} "
-        f"(mean diff {balance.mean_diff:.1f} syllables), {len(score.lines)} lines"
+        f"(mean diff {balance.mean_diff:.1f} syllables), {len(score.lines)} lines, scheme {score.scheme}"
     )
     print("   required pairs: " + ", ".join(f"{k} {kinds[k]}" for k in ("perfect", "near", "identical", "none")))
     for p in score.required:
@@ -44,7 +47,7 @@ def _report(name: str, score: SchemeScore, balance: LengthBalance) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("path", type=Path)
-    parser.add_argument("--scheme", default="AABB", help="AABB, ABAB, ABCB, AAAA or a poem's own form")
+    parser.add_argument("--scheme", default=AUTO, help="auto, or AABB, ABAB, ABCB, AAAA or a poem's own form")
     parser.add_argument("--max-diff", type=int, default=MAX_SYLLABLE_DIFF, help="allowed syllable difference")
     args = parser.parse_args()
 
@@ -52,7 +55,8 @@ def main() -> None:
     results = []
     for poem in poems:
         name = poem.get("recipient") or poem.get("title") or poem.get("id") or "?"
-        scheme = scoring_scheme(poem.get("scheme") or args.scheme)
+        scheme = poem.get("scheme") or args.scheme
+        scheme = None if scheme == AUTO else scoring_scheme(scheme)
         rules = score_rules(poem["text"], scheme, args.max_diff)
         results.append((name, rules.rhyme, rules.length))
         _report(name, rules.rhyme, rules.length)

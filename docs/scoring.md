@@ -24,6 +24,17 @@ The scheme repeats over the poem; each repetition is a stanza. Within a stanza:
 
 A letter that occurs once per stanza has no partner and becomes a **free line**: ABCB is scored as `xBxB`, so lines 1 and 3 may rhyme or not. A poem can have its own scheme, such as `ABBCC` for an opening line followed by couplets (`scoring_scheme` in `src/sintbench/rules/scheme.py`).
 
+## Poems without a given scheme
+
+Human poems weren't given a scheme and mix forms freely, so they get a different test (`detect_scheme` in `src/sintbench/rules/scheme.py`): every line should rhyme with a line at most two lines before or after it. Couplets, cross rhyme and runs like AAABBB all count; a line without a partner nearby, like the B in AABCC, scores 0. The rhyme score is the mean credit over the lines. Model poems are always scored on the scheme they were asked for.
+
+## Line count
+
+A poem is scored against the number of lines it was asked for.
+
+- **Extra lines** are forgiven: the poem is scored on the consecutive lines that follow the scheme best, so a title, a preamble ("Hier is het gedicht:") or a signature doesn't shift every stanza. `scores.csv` records how many lines were left out (`lines_dropped`). Lines without a word, like `---`, never count.
+- **Missing lines** count as failed pairs, for rhyme and for length balance. Half a poem scores half.
+
 ## Length balance
 
 Rhyming lines should be about equally long: a short line rhyming with one three times as long reads like a stumble. Length balance is the share of rhyme pairs whose syllable counts differ by at most 3.
@@ -49,15 +60,17 @@ Five judges from different providers score every poem 1–5 on six dimensions:
 
 **Calibration.** LLM judges tend to bunch scores in the middle of the scale. The literature's fix is the scale and its anchors, not reshaping scores afterwards. So every score from 1 to 5 has a written anchor, and the prompt defines the middle: 3 is a typical, decent poem, 4 is good, 5 is excellent but not reserved for perfection. On poems of clearly different quality, the judges use the whole scale.
 
-**No normalisation.** Scores are not rescaled afterwards, for example so the best model's mean becomes 5. That would make every score depend on the lineup and break the comparison with human poems.
+**Judge offsets.** Judges differ in how harsh they are: on the same poems one judge averaged 2.4 and another 3.5. Because a judge sits out its own family, a raw panel mean would depend on which judge was missing. So for every dimension we fit score = poem quality + judge offset over all poems of the run (`judge_offsets` in `src/sintbench/scoring.py`), and take each judge's offset off before averaging. `scores.csv` has the centred score (`judges`) and the raw one (`judges_raw`); `run.json` has the offsets; `verdicts.jsonl` keeps the scores as given.
+
+**No rescaling.** Beyond those offsets, scores are not reshaped afterwards, for example so the best model's mean becomes 5. That would make every score depend on the lineup and break the comparison with human poems.
 
 ## Final score
 
-Each part goes on a 0–1 scale; the judges' overall mean maps 1→0 and 5→1. The final score, 0–100, is a weighted mean: **30% rhyme, 10% length balance, 60% judges.** Rhyme gets a large share because it's the craft the genre is judged on first. Poems without any judge verdict get no final score, since a rhyme-only score isn't comparable.
+Each part goes on a 0–1 scale; the judges' overall mean maps 1→0 and 5→1. The final score, 0–100, is a weighted mean: **30% rhyme, 10% length balance, 60% judges.** Rhyme gets a large share because it's the craft the genre is judged on first. A poem that wasn't written (failed call, empty answer, or reasoning that can't be separated from the poem) or that got no judge verdict scores 0, so failing on a challenge never raises a model's mean. `status` in `scores.csv` says which; run again to retry those calls before publishing.
 
 ## Not built yet
 
-- Constraint checks (must-include words, hidden gift not named, acrostic) and line-count compliance as scores. `scores.csv` already records lines written vs asked.
+- Constraint checks (must-include words, hidden gift not named, acrostic) as scores.
 - Diversity: repetition across a model's poems, stock openers.
 - A pairwise round (two poems for the same challenge, which is better).
 - A check of the judges against human ratings.

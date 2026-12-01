@@ -41,8 +41,8 @@ class LengthBalance:
 
     @property
     def unbalanced(self) -> tuple[LengthPair, ...]:
-        """Pairs that differ by more than `max_diff` syllables."""
-        return tuple(p for p in self.pairs if p.diff > self.max_diff)
+        """Pairs that differ by more than `max_diff` syllables, or where a line is missing (no syllables)."""
+        return tuple(p for p in self.pairs if p.diff > self.max_diff or not (p.syllables_i and p.syllables_j))
 
     @property
     def score(self) -> float:

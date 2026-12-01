@@ -1,6 +1,6 @@
 import pytest
 
-from sintbench.rules.scheme import poem_lines, score_scheme, scoring_scheme
+from sintbench.rules.scheme import detect_scheme, poem_lines, score_scheme, scoring_scheme
 
 AABB = [
     "Sint zat te denken in zijn boek,",
@@ -95,3 +95,25 @@ def test_scoring_scheme_frees_unpaired_letters(scheme, scoring):
 def test_scoring_scheme_rejects_anything_but_letters(scheme):
     with pytest.raises(ValueError, match="letters only"):
         scoring_scheme(scheme)
+
+
+PIET = ["hier is Piet", "hij ziet je niet", "wat een verdriet"]
+BOOM = ["een mooie boom", "het is een droom", "langs de zoom"]
+LOOS = "geen rijm op dit woord"
+
+
+@pytest.mark.parametrize(
+    ("lines", "scheme", "score"),
+    [
+        ([PIET[0], PIET[1], BOOM[0], BOOM[1]], "AABB", 1),
+        ([PIET[0], BOOM[0], PIET[1], BOOM[1]], "ABAB", 1),
+        ([*PIET, *BOOM], "AAABBB", 1),
+        ([PIET[0], PIET[1], LOOS, BOOM[0], BOOM[1]], "AAxBB", 0.8),
+        ([PIET[0], BOOM[0], BOOM[1], PIET[1]], "xAAx", 0.5),  # enclosed rhyme is further than two lines apart
+        ([LOOS], "x", 0),
+    ],
+)
+def test_detect_scheme_wants_a_partner_nearby_for_every_line(lines, scheme, score) -> None:
+    detected = detect_scheme(lines)
+    assert detected.scheme == scheme
+    assert detected.score == pytest.approx(score)
