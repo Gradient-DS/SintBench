@@ -28,6 +28,8 @@ PREFIX_SEPARATOR = ":"
 
 @dataclass(frozen=True)
 class Provider:
+    """An OpenAI-compatible endpoint and how to authenticate with it."""
+
     name: str
     base_url: str
     key_env: str
@@ -76,10 +78,12 @@ def route(model: str) -> tuple[Provider, str]:
 
 
 def routes() -> list[Provider]:
+    """The gateway first, then every direct provider, whether or not its key is set."""
     return [GATEWAY, *PROVIDERS.values()]
 
 
 def has_key(provider: Provider) -> bool:
+    """Whether the provider's API key is set in the environment; it isn't checked to work."""
     return bool(os.environ.get(provider.key_env))
 
 

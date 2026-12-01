@@ -34,6 +34,7 @@ def parse_env_file(text: str) -> dict[str, str]:
 
 
 def resolve_secret(value: str) -> str:
+    """The secret an `op://` reference points to, read with the 1Password CLI; any other value as it is."""
     if not value.startswith(SECRET_REFERENCE_PREFIX):
         return value
     result = subprocess.run(["op", "read", "--no-newline", value], capture_output=True, text=True, check=False)

@@ -45,11 +45,13 @@ _lock = threading.Lock()
 
 
 class FetchError(RuntimeError):
-    pass
+    """The page could not be had: not cached offline, disallowed by robots.txt, or HTTP failure after retries."""
 
 
 @dataclass(frozen=True)
 class Page:
+    """A fetched page, from the network or the cache."""
+
     url: str
     """The URL as listed in the source manifest (the original, not the Wayback URL)."""
     final_url: str
@@ -65,6 +67,7 @@ def wayback_url(url: str, timestamp: str) -> str:
 
 
 def capture_date(final_url: str) -> date | None:
+    """Capture date from a Wayback URL; None for a non-Wayback URL. Missing month or day count as 1."""
     match = WAYBACK_URL.match(final_url)
     if not match:
         return None

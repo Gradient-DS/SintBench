@@ -19,6 +19,8 @@ def syllable_count(line: str) -> int:
 
 @dataclass(frozen=True)
 class LengthPair:
+    """Syllable counts of two rhyme partners; `i` and `j` are 0-based line indices."""
+
     i: int
     j: int
     syllables_i: int
@@ -26,16 +28,20 @@ class LengthPair:
 
     @property
     def diff(self) -> int:
+        """Absolute difference, in syllables."""
         return abs(self.syllables_i - self.syllables_j)
 
 
 @dataclass(frozen=True)
 class LengthBalance:
+    """Syllable balance between the rhyme partners of a poem."""
+
     pairs: tuple[LengthPair, ...]
     max_diff: int
 
     @property
     def unbalanced(self) -> tuple[LengthPair, ...]:
+        """Pairs that differ by more than `max_diff` syllables."""
         return tuple(p for p in self.pairs if p.diff > self.max_diff)
 
     @property
@@ -45,6 +51,7 @@ class LengthBalance:
 
     @property
     def mean_diff(self) -> float:
+        """Average difference in syllables; 0.0 when there are no pairs."""
         return mean(p.diff for p in self.pairs) if self.pairs else 0.0
 
 

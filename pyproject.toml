@@ -37,11 +37,27 @@ notebook = [
 [tool.uv]
 default-groups = ["dev", "notebook"]
 
+# Follows the org baseline (pre-commit/ruff-baseline.toml in Gradient-DS/security-ci): rules may be added, not removed.
 [tool.ruff]
 line-length = 120
+target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "D"]
+ignore = ["D100", "D104", "D105", "D107", "D417"]
+unfixable = ["D403"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D1"]  # test names describe themselves
+"scripts/**" = ["D103"]  # a script's main() is documented by the module docstring, which is also its --help
+"notebooks/**" = ["D1"]  # helpers in scratch notebooks
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

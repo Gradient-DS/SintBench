@@ -14,6 +14,8 @@ KIND_ORDER = (RhymeKind.PERFECT, RhymeKind.NEAR, RhymeKind.IDENTICAL, RhymeKind.
 
 @dataclass(frozen=True)
 class RuleScores:
+    """All rule-based scores for one poem; `lines` are the scored lines, without a dropped salutation."""
+
     lines: tuple[str, ...]
     rhyme: SchemeScore
     length: LengthBalance
@@ -21,6 +23,8 @@ class RuleScores:
 
 @dataclass(frozen=True)
 class LineDetail:
+    """One poem line with its rhyme and length details, for inspection and charts."""
+
     number: int
     """1-based line number."""
     text: str
@@ -46,6 +50,7 @@ def score_rules(text: str, scheme: str, max_diff: int = MAX_SYLLABLE_DIFF) -> Ru
 
 
 def line_details(scores: RuleScores) -> list[LineDetail]:
+    """Per-line view of `scores`, one entry per scored line."""
     best: dict[int, tuple[int, RhymeKind]] = {}
     for pair in scores.rhyme.required:
         for line, partner in ((pair.i, pair.j), (pair.j, pair.i)):

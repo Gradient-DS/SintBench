@@ -43,11 +43,13 @@ ROAST_LEVELS = {
 
 
 class ChallengeError(ValueError):
-    pass
+    """A challenges file or record that is malformed or fails validation."""
 
 
 @dataclass(frozen=True)
 class Recipient:
+    """The fictional person a poem is written for."""
+
     name: str
     relation: str
     """Relation to the writer, in Dutch as it appears in the prompt ("collega", "zus", "buurman")."""
@@ -57,6 +59,8 @@ class Recipient:
 
 @dataclass(frozen=True)
 class Gift:
+    """The present the poem accompanies."""
+
     item: str
     hide: bool = False
     """Hint at the gift without naming it; `item` is then the word the poem must not contain."""
@@ -64,6 +68,8 @@ class Gift:
 
 @dataclass(frozen=True)
 class Challenge:
+    """One poem assignment, as defined in `benchmark/challenges.yaml`."""
+
     id: str
     category: str
     recipient: Recipient
@@ -86,6 +92,8 @@ class Challenge:
 
 @dataclass(frozen=True)
 class ChallengeSet:
+    """The challenges of one benchmark, in file order and looked up by id."""
+
     challenges: tuple[Challenge, ...]
     path: Path | None = None
     by_id: dict[str, Challenge] = field(init=False, repr=False)
@@ -153,6 +161,7 @@ def validate(challenge: Challenge) -> list[str]:
 
 
 def load_challenges(path: Path = CHALLENGES_PATH) -> ChallengeSet:
+    """Load and validate all challenges; raises `ChallengeError` listing every problem at once."""
     records = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(records, list):
         raise ChallengeError(f"{path}: expected a list of challenges")

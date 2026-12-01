@@ -34,11 +34,14 @@ def default_panel() -> tuple[Model, ...]:
 
 
 def judge_max_tokens(judge: Model) -> int:
+    """The judge's own cap from `benchmark/models.yaml`, else `MAX_TOKENS`."""
     return judge.max_tokens or MAX_TOKENS
 
 
 @dataclass(frozen=True)
 class PoemToJudge:
+    """A poem with the context the panel needs to judge it."""
+
     text: str
     roast_level: int
     """Requested teasing level, 0-3."""
@@ -50,6 +53,8 @@ class PoemToJudge:
 
 @dataclass(frozen=True)
 class Verdict:
+    """One judge's scores for one poem, with the call's usage."""
+
     judge: Model
     scores: dict[str, Score]
     """Keyed by dimension key."""
@@ -61,16 +66,20 @@ class Verdict:
 
 @dataclass(frozen=True)
 class PanelResult:
+    """The panel's verdicts on one poem, and the judges that gave none."""
+
     verdicts: tuple[Verdict, ...]
     failures: dict[str, str]
     """Judge model to error message, for judges that gave no usable verdict."""
 
     def mean(self, dimension: str) -> float | None:
+        """Mean 1-5 score over the verdicts; None when no judge gave a usable verdict."""
         scores = [v.scores[dimension].score for v in self.verdicts]
         return mean(scores) if scores else None
 
     @property
     def means(self) -> dict[str, float | None]:
+        """`mean` for every dimension, keyed by dimension key."""
         return {key: self.mean(key) for key in DIMENSION_KEYS}
 
     @property

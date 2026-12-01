@@ -46,8 +46,60 @@ GENRE = re.compile(
     re.IGNORECASE,
 )
 DUTCH_WORDS = frozenset(
-    "de het een en van ik je jij u is dat die niet op te in met voor maar ook als dan nog wel zo er al was zijn "
-    "wat heb hebt heeft dit mijn ze we wij zij hem haar naar om bij aan uit of nu toch veel echt even".split()
+    [
+        "de",
+        "het",
+        "een",
+        "en",
+        "van",
+        "ik",
+        "je",
+        "jij",
+        "u",
+        "is",
+        "dat",
+        "die",
+        "niet",
+        "op",
+        "te",
+        "in",
+        "met",
+        "voor",
+        "maar",
+        "ook",
+        "als",
+        "dan",
+        "nog",
+        "wel",
+        "zo",
+        "er",
+        "al",
+        "was",
+        "zijn",
+        "wat",
+        "heb",
+        "hebt",
+        "heeft",
+        "dit",
+        "mijn",
+        "ze",
+        "we",
+        "wij",
+        "zij",
+        "hem",
+        "haar",
+        "naar",
+        "om",
+        "bij",
+        "aan",
+        "uit",
+        "of",
+        "nu",
+        "toch",
+        "veel",
+        "echt",
+        "even",
+    ]
 )
 SIGN_OFF = re.compile(
     r"^(groet(en|jes)?|veel liefs|liefs|hartelijke groet(en)?|de )?\s*"
@@ -59,6 +111,8 @@ SIGN_OFF = re.compile(
 
 @dataclass(frozen=True)
 class Verdict:
+    """Outcome of the automatic checks for one candidate."""
+
     text: str
     """The poem as it enters the set: sign-off removed and, for forum posts, chat around it trimmed."""
     keep: bool
@@ -85,10 +139,12 @@ def poem_id(source_id: str, text: str) -> str:
 
 
 def words(text: str) -> list[str]:
+    """Lowercased words, apostrophes and accented letters included; digits and punctuation dropped."""
     return re.findall(r"[a-zà-ÿ']+", text.lower())
 
 
 def dutch_share(text: str) -> float:
+    """Share of words in `DUTCH_WORDS`, 0.0 to 1.0; 0.0 for text without words."""
     tokens = words(text)
     return sum(t in DUTCH_WORDS for t in tokens) / len(tokens) if tokens else 0.0
 
@@ -104,11 +160,13 @@ def best_scheme(lines: list[str]) -> tuple[str, float]:
 
 
 def shingles(text: str) -> set[tuple[str, ...]]:
+    """Overlapping runs of `SHINGLE` words; a text shorter than that gives one shorter run."""
     tokens = words(text)
     return {tuple(tokens[i : i + SHINGLE]) for i in range(max(1, len(tokens) - SHINGLE + 1))}
 
 
 def jaccard(a: set, b: set) -> float:
+    """Overlap of two sets, 0.0 to 1.0; 0.0 when either is empty."""
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
@@ -118,9 +176,11 @@ def _rhymes(paragraph: str) -> bool:
 
 
 def trim_chat(text: str) -> str:
-    """Drop leading and trailing paragraphs that don't rhyme, such as "Hier is mijn gedicht voor mijn zus:" or
-    "Wat vinden jullie ervan?" around a poem in a forum post. A one-line salutation right before the first rhyming
-    paragraph ("Beste Eelco,") is kept."""
+    """Drop non-rhyming paragraphs before and after the poem, such as forum chat.
+
+    Examples: "Hier is mijn gedicht voor mijn zus:" or "Wat vinden jullie ervan?" around a poem in a forum post. A
+    one-line salutation right before the first rhyming paragraph ("Beste Eelco,") is kept.
+    """
     paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
     rhyming = [i for i, p in enumerate(paragraphs) if _rhymes(p)]
     if not rhyming:

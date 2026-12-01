@@ -27,6 +27,8 @@ REQUIRED_CREDIT = {RhymeKind.PERFECT: 1.0, RhymeKind.NEAR: 0.5}
 
 @dataclass(frozen=True)
 class PairResult:
+    """One pair of lines within a stanza, required or forbidden to rhyme."""
+
     i: int
     j: int
     result: RhymeResult
@@ -35,6 +37,8 @@ class PairResult:
 
 @dataclass(frozen=True)
 class SchemeScore:
+    """How well a poem follows a rhyme scheme; see the module docstring for the scoring."""
+
     scheme: str
     lines: tuple[str, ...]
     required: tuple[PairResult, ...]
@@ -42,20 +46,24 @@ class SchemeScore:
 
     @property
     def required_score(self) -> float:
+        """Mean credit of the required pairs (perfect 1, near 0.5), 0-1; 0.0 when there are none."""
         if not self.required:
             return 0.0
         return sum(REQUIRED_CREDIT.get(p.result.kind, 0.0) for p in self.required) / len(self.required)
 
     @property
     def violations(self) -> tuple[PairResult, ...]:
+        """Forbidden pairs that rhyme perfectly."""
         return tuple(p for p in self.forbidden if p.result.kind == RhymeKind.PERFECT)
 
     @property
     def violation_rate(self) -> float:
+        """Share of forbidden pairs that are violations; 0.0 when there are none."""
         return len(self.violations) / len(self.forbidden) if self.forbidden else 0.0
 
     @property
     def score(self) -> float:
+        """Scheme score, 0-1: the required score scaled down by the violation rate."""
         return self.required_score * (1 - self.violation_rate)
 
     @property
@@ -65,8 +73,10 @@ class SchemeScore:
 
 
 def scoring_scheme(scheme: str) -> str:
-    """The scheme to score with: a letter that occurs only once per stanza (A and C in ABCB) has no partner, so it
-    becomes a free line instead of a line that must not rhyme.
+    """The scheme to score with, where letters without a partner become free lines.
+
+    A letter that occurs only once per stanza (A and C in ABCB) has no partner, so it becomes a free line instead of a
+    line that must not rhyme.
 
     Works for the common schemes and for a poem's own form, e.g. "ABBCCDD" for an opening line followed by couplets.
     """

@@ -43,11 +43,13 @@ Text:
 
 
 class LabelError(ValueError):
-    pass
+    """The answer or label file holds no usable label."""
 
 
 @dataclass(frozen=True)
 class Label:
+    """LLM or hand-made label for one scraped poem; `model` is whoever made it."""
+
     surprise_poem: bool
     clean: bool
     recipient: str | None
@@ -57,6 +59,7 @@ class Label:
 
 
 def parse_label(text: str, model: str) -> Label:
+    """Read the first JSON object in an answer, tolerating text around it; raises LabelError if unusable."""
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
         raise LabelError(f"no JSON object in answer: {text[:200]!r}")
@@ -78,13 +81,17 @@ def parse_label(text: str, model: str) -> Label:
 
 
 def label_poem(text: str, model: str = LABEL_MODEL) -> Label:
+    """One LLM call, cached in `LABEL_CACHE_DIR`; raises LabelError on an unusable answer."""
     completion = complete(model, SYSTEM, USER.format(poem=text), max_tokens=MAX_TOKENS, cache_dir=LABEL_CACHE_DIR)
     return parse_label(completion.text, model)
 
 
 def load_label_file(path: Path, labeller: str) -> dict[str, Label]:
-    """Labels made outside the gateway (by hand, or by an assistant reading the poems): one JSON object per line with
-    the poem's "id" and the same fields as an LLM answer. `labeller` is recorded as the label's model."""
+    """Read labels made outside the gateway (by hand, or by an assistant reading the poems).
+
+    One JSON object per line with the poem's "id" and the same fields as an LLM answer. `labeller` is recorded as the
+    label's model.
+    """
     labels = {}
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if not line.strip():

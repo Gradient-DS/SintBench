@@ -27,6 +27,8 @@ the judges' input cost stays bounded."""
 
 @dataclass(frozen=True)
 class Dimension:
+    """One quality the judges score, with the question they answer and an anchored scale."""
+
     key: str
     name: str
     """Dutch name, as used in the blog post."""
@@ -120,11 +122,14 @@ class JudgeError(ValueError):
 
 @dataclass(frozen=True)
 class Score:
+    """A judge's 1-5 score on one dimension, with its stated reason."""
+
     score: int
     reason: str
 
 
 def system_prompt() -> str:
+    """Judge instructions with the full rubric; the same for every poem."""
     rubric = []
     for d in DIMENSIONS:
         anchors = "\n".join(f"  {score}: {text}" for score, text in d.anchors.items())
@@ -146,6 +151,11 @@ def system_prompt() -> str:
 
 
 def user_prompt(poem: str, roast_level: int, assignment: str | None = None) -> str:
+    """The poem in context, with the JSON answer format; poems over `MAX_POEM_CHARS` are cut.
+
+    Without an `assignment` the poem was written for a real person, and 'personal' is judged on how concrete the
+    details about the recipient are.
+    """
     if assignment:
         context = f"## Assignment the poet was given\n\n{assignment}"
     else:

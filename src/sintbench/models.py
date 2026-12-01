@@ -12,16 +12,21 @@ from sintbench.paths import MODELS_PATH
 
 @dataclass(frozen=True)
 class Price:
+    """A model's price for input and output tokens."""
+
     input: float
     output: float
     """Dollars per million tokens."""
 
     def cost(self, prompt_tokens: int, completion_tokens: int) -> float:
+        """Dollars for these token counts."""
         return (prompt_tokens * self.input + completion_tokens * self.output) / 1_000_000
 
 
 @dataclass(frozen=True)
 class Model:
+    """A contestant or judge, as configured in `benchmark/models.yaml`."""
+
     name: str
     """Name on the LiteLLM gateway, or `provider:name` to call the provider directly (`sintbench.llm.providers`)."""
     provider: str
@@ -35,6 +40,8 @@ class Model:
 
 @dataclass(frozen=True)
 class Lineup:
+    """The contestants and judges of a run."""
+
     contestants: tuple[Model, ...]
     judges: tuple[Model, ...]
 
@@ -45,6 +52,7 @@ def _model(raw: dict) -> Model:
 
 
 def load_lineup(path: Path = MODELS_PATH) -> Lineup:
+    """Read the lineup from `benchmark/models.yaml`, or another file of the same shape."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     return Lineup(
         contestants=tuple(_model(m) for m in data["contestants"]),

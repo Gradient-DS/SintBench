@@ -27,6 +27,8 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class SourceReport:
+    """Page and poem counts for one source, for the build summary."""
+
     pages: int = 0
     failed_pages: int = 0
     candidates: int = 0
@@ -36,6 +38,7 @@ class SourceReport:
 
 
 def collect(source: Source, *, offline: bool = False) -> tuple[list[Candidate], SourceReport]:
+    """Fetch every page of a source and extract candidates; failed pages are logged and counted, not raised."""
     report = SourceReport()
     candidates: list[Candidate] = []
     for page in source.pages:
@@ -96,6 +99,7 @@ def decide(record: dict) -> tuple[bool, str | None]:
 
 
 def split_kept(records: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Re-apply `decide`, e.g. after new labels arrive, without rebuilding: (kept, rejected)."""
     poems, rejected = [], []
     for record in records:
         (poems if decide(record)[0] else rejected).append(record)
@@ -167,6 +171,7 @@ def build(manifest: Manifest, *, offline: bool = False, previous: Path | None = 
 
 
 def save(collection: dict, path: Path) -> None:
+    """Write as UTF-8 JSON, creating parent directories."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(collection, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

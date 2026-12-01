@@ -35,11 +35,13 @@ HEADINGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
 
 
 class ManifestError(ValueError):
-    pass
+    """The source manifest is malformed or inconsistent."""
 
 
 @dataclass(frozen=True)
 class PageSpec:
+    """One page of a source as listed in the manifest, with any Wayback URL split into URL and snapshot."""
+
     url: str
     snapshot: str | None = None
     """Wayback timestamp (YYYYMMDD…) to fetch the page from; None fetches the live page."""
@@ -49,6 +51,8 @@ class PageSpec:
 
 @dataclass(frozen=True)
 class Source:
+    """One website in the manifest and how to find poems on its pages."""
+
     id: str
     kind: str
     pages: tuple[PageSpec, ...]
@@ -65,6 +69,8 @@ class Source:
 
 @dataclass(frozen=True)
 class Manifest:
+    """The parsed `human_sources.yaml`."""
+
     cutoff: date
     """Poems must be dated before this day to count as human-written (ChatGPT launched 2022-11-30)."""
     sources: tuple[Source, ...]
@@ -105,6 +111,7 @@ def _page(raw, defaults: dict) -> PageSpec:
 
 
 def load_manifest(path: Path = HUMAN_SOURCES_PATH) -> Manifest:
+    """Parse and validate the manifest; raises ManifestError naming the offending source."""
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     sources, seen = [], set()
     for item in raw.get("sources") or []:
@@ -178,8 +185,11 @@ HEADING_MARK = "\x00heading\x00"
 
 
 def _split_headings(container: Tag) -> list[tuple[str | None, str]]:
-    """Replace each heading by a marker line, render the whole container once (so <br> between loose text keeps
-    working), then cut at the markers."""
+    """Split a container into (title, text) poems at its headings.
+
+    Replace each heading by a marker line, render the whole container once (so <br> between loose text keeps
+    working), then cut at the markers.
+    """
     for heading in container.find_all(list(HEADINGS)):
         title = element_text(heading).replace("\n", " ")
         heading.clear()
@@ -208,6 +218,7 @@ def _split_separator(text: str, separator: str) -> list[str]:
 
 
 def extract(source: Source, page: PageSpec, html: str, captured: date | None) -> list[Candidate]:
+    """Poem candidates on one page, each dated by the earlier of the known publication date and the capture date."""
     soup = BeautifulSoup(html, "html.parser")
     page_title = soup.title.get_text(strip=True) if soup.title else None
     dates = [d for d in (page.date, captured) if d is not None]

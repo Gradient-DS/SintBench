@@ -1,5 +1,6 @@
-"""A full benchmark run: every contestant writes poems for every challenge, the judge panel scores them, and the
-results are written as plain files that can be committed and browsed.
+"""A full benchmark run: every contestant writes poems for every challenge and the judge panel scores them.
+
+The results are written as plain files that can be committed and browsed.
 
 Every model answer is cached (`results/cache/`), so a run that fails halfway is resumed by running it again: finished
 calls come from the cache and only the missing ones are made. Poems that couldn't be generated are listed in
@@ -39,6 +40,8 @@ JUDGE_CACHE = CACHE_DIR / "judge"
 
 @dataclass(frozen=True)
 class Poem:
+    """One generated poem and the completion it came from."""
+
     challenge: Challenge
     model: Model
     sample: int
@@ -47,6 +50,7 @@ class Poem:
 
     @property
     def id(self) -> str:
+        """`<challenge>/<model>/<sample>`, unique within a run."""
         return f"{self.challenge.id}/{self.model.name}/{self.sample}"
 
 
@@ -94,6 +98,7 @@ def judge_run(poems: Sequence[Poem], judges: Sequence[Model], cache_dir: Path = 
 
 
 def score_row(poem: Poem, panel: PanelResult) -> dict:
+    """One `scores.csv` row: final score and its parts, panel means per dimension, and line and judge counts."""
     rules = score_rules(poem.completion.text, poem.challenge.scoring_scheme)
     final = final_score(rules, panel)
     return {
@@ -126,6 +131,7 @@ def write_run(
     generation_failures: dict[str, str],
     samples: int,
 ) -> None:
+    """Write the run's output files to `out_dir`, overwriting any from an earlier run there."""
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "poems.jsonl").open("w", encoding="utf-8") as f:
         for p in poems:

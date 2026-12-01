@@ -22,6 +22,8 @@ def judge_scale(score: float) -> float:
 
 @dataclass(frozen=True)
 class FinalScore:
+    """A poem's score parts, each on the 0-1 scale."""
+
     rhyme: float
     length: float
     judges: float | None
@@ -39,6 +41,7 @@ class FinalScore:
 
 
 def final_score(rules: RuleScores, panel: PanelResult) -> FinalScore:
+    """Combine a poem's rule scores and panel verdicts; dimensions no judge scored are left out."""
     overall = panel.overall
     return FinalScore(
         rhyme=rules.rhyme.score,

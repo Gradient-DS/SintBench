@@ -95,8 +95,11 @@ def plot_judge_scores(results: Mapping[str, PanelResult]) -> Figure:
 
 
 def plot_overview(scores: Mapping[str, FinalScore]) -> Figure:
-    """Everything on one 0-100 scale: the final score, its three parts, and the judge dimensions (1-5 mapped to
-    0-100). Grouped bars per row, one color per poem; empty bars mean there is no score."""
+    """Everything on one 0-100 scale: the final score, its three parts, and the judge dimensions.
+
+    The judge dimensions are mapped from 1-5 to 0-100. Grouped bars per row, one color per poem; empty bars mean there
+    is no score.
+    """
     names = list(scores)
     _check_series(names)
     rows: list[tuple[str, Callable[[FinalScore], float | None]]] = [

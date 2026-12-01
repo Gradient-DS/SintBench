@@ -19,6 +19,7 @@ NOISY_LOGGERS = ("httpx", "httpcore", "openai", "phonemizer")
 
 
 def setup_logging(level: str | None = None, log_file: Path | None = None) -> None:
+    """Log to stderr, and to `log_file` as well if given; replaces any handlers set up before."""
     level = (level or os.environ.get("SINTBENCH_LOG_LEVEL") or "INFO").upper()
     handlers: list[logging.Handler] = [logging.StreamHandler()]
     if log_file:

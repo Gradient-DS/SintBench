@@ -39,6 +39,7 @@ FALLBACK_PRICE = Price(input=15.0, output=75.0)
 
 
 def estimate_tokens(text: str) -> int:
+    """Pessimistic token count for one message, chat template overhead included."""
     return int(len(text) / CHARS_PER_TOKEN) + TOKENS_PER_MESSAGE
 
 
@@ -66,6 +67,8 @@ def observed_output_tokens(cache_dirs: Iterable[Path]) -> dict[str, float]:
 
 @dataclass(frozen=True)
 class CostLine:
+    """Estimated tokens and cost of one model's calls in one role, for the whole run."""
+
     model: str
     role: str
     """"contestant" or "judge"."""
@@ -79,10 +82,12 @@ class CostLine:
 
     @property
     def cost_max(self) -> float:
+        """Dollars if every call uses its full output budget."""
         return self.price.cost(self.input_tokens, self.output_tokens_max)
 
     @property
     def cost_expected(self) -> float | None:
+        """Dollars at the observed mean output; None when the model has no observed calls yet."""
         if self.output_tokens_expected is None:
             return None
         return self.price.cost(self.input_tokens, self.output_tokens_expected)

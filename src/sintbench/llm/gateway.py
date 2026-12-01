@@ -39,6 +39,8 @@ _request_slots = threading.BoundedSemaphore(MAX_CONCURRENCY)
 
 @dataclass(frozen=True)
 class Completion:
+    """One model answer, with timing and token usage."""
+
     model: str
     text: str
     seconds: float
@@ -82,6 +84,7 @@ def message_text(content: str | list | None) -> str:
 
 
 def cache_key(model: str, system: str, user: str, max_tokens: int | None = None) -> str:
+    """Cache file stem: a hash of everything that shapes the answer, so a changed prompt never hits a stale entry."""
     parts = [model, system, user] + ([max_tokens] if max_tokens is not None else [])
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:32]
 
@@ -95,8 +98,9 @@ def complete(
     cache_dir: Path | None = None,
     refresh: bool = False,
 ) -> Completion:
-    """One chat completion with provider defaults for sampling. Safe to call from many threads; at most
-    `MAX_CONCURRENCY` requests run at once.
+    """One chat completion with provider defaults for sampling.
+
+    Safe to call from many threads; at most `MAX_CONCURRENCY` requests run at once.
 
     Args:
         model: a gateway model name, or `provider:name` to call a provider directly (see `providers`).
