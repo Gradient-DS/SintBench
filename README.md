@@ -2,7 +2,7 @@
 
 A benchmark for how well LLMs write Dutch Sinterklaas poems: short, rhyming, personal and a little bit mean.
 
-> Status: planning. Nothing runs yet. See [docs/benchmark-design.md](docs/benchmark-design.md) for the full design.
+> Status: early. The rhyme checker, scheme scoring, a first draft of the 50 challenges and a model-calling script work; the generation pipeline and judges don't exist yet. See [docs/benchmark-design.md](docs/benchmark-design.md) for the full design.
 
 ## What it measures
 
@@ -49,9 +49,34 @@ Python, managed with [uv](https://docs.astral.sh/uv/); lint and format with ruff
 uv sync                              # installs everything, including a bundled espeak-ng (no system install)
 uv run pytest                        # unit tests
 uv run python scripts/eval_rhyme.py  # rhyme checker against the labelled pairs in data/labels/rhyme_pairs.csv
+uv run python scripts/challenges.py  # validate challenges/challenges.yaml and show its distribution
+uv run python scripts/challenges.py sb-001  # print the prompt a model gets for one challenge
 ```
 
+Scripts log progress and errors to stderr (poems and reports go to stdout). Set `SINTBENCH_LOG_LEVEL=DEBUG` for more detail; `try_models.py --log-file results/try.log` also writes the log to a file.
+
 The rhyme checker (`src/sintbench/rhyme.py`) converts line endings to phonemes with espeak-ng and compares them from the last stressed vowel, so a phrase can rhyme with a single word ("weet je / Margreetje").
+
+`notebooks/inspect_poems.ipynb` shows scores per poem and a line-by-line view. Clear its outputs before committing.
+
+### Calling models
+
+Models are called through the LiteLLM gateway, which runs inside the cluster. Locally:
+
+1. Forward the gateway: `kubectl port-forward -n ai-gateway svc/litellm-proxy 4000:4000` (leave it running).
+2. Create `secrets.env` (gitignored) with a 1Password secret reference to your LiteLLM key, not the key itself:
+
+   ```sh
+   LITELLM_KEY=op://<vault>/<item>/<field>
+   LITELLM_BASE_URL=http://localhost:4000/v1
+   ```
+
+3. Run scripts through the 1Password CLI, which fills in the key:
+
+   ```sh
+   op run --env-file=secrets.env -- uv run python scripts/try_models.py --list
+   op run --env-file=secrets.env -- uv run python scripts/try_models.py --challenge sb-001 --out results/try.json
+   ```
 
 ## References
 
