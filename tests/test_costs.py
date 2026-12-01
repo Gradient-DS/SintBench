@@ -58,8 +58,11 @@ def test_observed_output_tokens_with_no_caches():
 
 def test_estimate_run_upper_bound_and_expectation():
     challenges = list(load_challenges())[:2]
-    lineup = Lineup(contestants=(Model("gen", "x"),), judges=(Model("judge", "y"),))
-    gen, judge = estimate_run(lineup, challenges, {"gen": Price(1.0, 2.0)}, observed={"judge": 1000}, samples=3)
+    lineup = Lineup(
+        contestants=(Model("gen", "x"),), judges=(Model("judge", "y"), Model("thinker", "z", max_tokens=12_000))
+    )
+    prices = {"gen": Price(1.0, 2.0)}
+    gen, judge, thinker = estimate_run(lineup, challenges, prices, observed={"judge": 1000}, samples=3)
 
     assert (gen.role, gen.calls, gen.output_tokens_max) == ("contestant", 6, 6 * GENERATION_MAX_TOKENS)
     assert gen.price_known and gen.output_tokens_expected is None and gen.cost_expected is None
@@ -70,6 +73,7 @@ def test_estimate_run_upper_bound_and_expectation():
     assert judge.price == FALLBACK_PRICE and not judge.price_known
     assert judge.output_tokens_expected == 6 * 1000
     assert 0 < judge.cost_expected < judge.cost_max
+    assert thinker.output_tokens_max == 6 * ATTEMPTS * 12_000
 
 
 def test_estimate_run_prefers_price_from_lineup():

@@ -1,6 +1,6 @@
 import pytest
 
-from sintbench.rules.scheme import poem_lines, score_scheme
+from sintbench.rules.scheme import poem_lines, score_scheme, scoring_scheme
 
 AABB = [
     "Sint zat te denken in zijn boek,",
@@ -75,3 +75,23 @@ def test_scheme_repeats_and_handles_incomplete_last_stanza() -> None:
 def test_poem_lines_keeps_salutation_when_asked() -> None:
     assert poem_lines("Lieve Noor,\nDe Sint weet het", drop_salutation=False) == ["Lieve Noor,", "De Sint weet het"]
     assert poem_lines("") == []
+
+
+@pytest.mark.parametrize(
+    ("scheme", "scoring"),
+    [
+        ("AABB", "AABB"),
+        ("ABCB", "xBxB"),
+        ("ABBCCDD", "xBBCCDD"),  # an opening line, then couplets
+        ("xAABB", "xAABB"),  # free lines stay free
+        (" ABAB ", "ABAB"),
+    ],
+)
+def test_scoring_scheme_frees_unpaired_letters(scheme, scoring):
+    assert scoring_scheme(scheme) == scoring
+
+
+@pytest.mark.parametrize("scheme", ["", "AA BB", "AABB1", "AA-BB"])
+def test_scoring_scheme_rejects_anything_but_letters(scheme):
+    with pytest.raises(ValueError, match="letters only"):
+        scoring_scheme(scheme)

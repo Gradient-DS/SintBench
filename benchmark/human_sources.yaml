@@ -323,9 +323,11 @@ sources:
   - id: rijmpiet-contest
     kind: contest
     notes: >-
-      de-rijmpiet.nl contest entries 2008-2014. Two layouts (2008/09 static pages, 2012+ WordPress); every paragraph
-      is a candidate and the line-count filter drops the "Naam:"/"Titel:" lines and rules pages.
-    selector: 'div#gedicht > p, div.entry-content > p'
+      de-rijmpiet.nl contest entries 2008-2014. Two layouts (2008/09 static pages, 2012+ WordPress). Each entry is one
+      poem; title, copyright and ad blocks are removed, and trim drops the "ingezonden"/"Naam:"/"Titel:" lines.
+    selector: 'div#gedicht, div.entry-content'
+    exclude: ['h3', 'h4', 'div.GARD']
+    trim: true
     pages:
       - https://web.archive.org/web/20160425214015id_/http://de-rijmpiet.nl/sinterklaas-gedichten/wedstrijd/2012/bokbier-voor-een-bakker-silvia/
       - https://web.archive.org/web/20160425184923id_/http://de-rijmpiet.nl/sinterklaas-gedichten/wedstrijd/2012/pien-momo/
@@ -500,6 +502,7 @@ sources:
       Dates are the first post of each thread.
     selector: 'div[id^=post_message_]'
     exclude: ['div.quote', 'table.quote', 'div.smallfont']
+    trim: true
     pages:
       - {url: 'https://forum.scholieren.com/showthread.php?t=1781916', date: 2009-11-27}
       - {url: 'https://forum.scholieren.com/showthread.php?t=1729343', date: 2008-12-04}
@@ -512,6 +515,7 @@ sources:
       everything. Dates are the first post of each thread; quotes, signatures and edit notes are removed.
     selector: 'div.postmain_right.contents'
     exclude: ['div.quote', 'div.postmain_sig', 'span.edit']
+    trim: true
     pages:
       - {url: 'https://forum.fok.nl/topic/1732959/1/25', date: 2011-11-03}
       - {url: 'https://forum.fok.nl/topic/1732959/2/25', date: 2011-11-03}

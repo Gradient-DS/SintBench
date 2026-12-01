@@ -14,6 +14,7 @@ Scoring, per `docs/benchmark-design.md` §4.1:
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from itertools import combinations
 
@@ -61,6 +62,19 @@ class SchemeScore:
     def exact(self) -> bool:
         """Every required pair rhymes (perfect or near) and no forbidden pair rhymes perfectly."""
         return bool(self.required) and all(p.result.rhymes for p in self.required) and not self.violations
+
+
+def scoring_scheme(scheme: str) -> str:
+    """The scheme to score with: a letter that occurs only once per stanza (A and C in ABCB) has no partner, so it
+    becomes a free line instead of a line that must not rhyme.
+
+    Works for the common schemes and for a poem's own form, e.g. "ABBCCDD" for an opening line followed by couplets.
+    """
+    scheme = scheme.strip()
+    if not re.fullmatch(r"[A-Za-z]+", scheme):
+        raise ValueError(f"a rhyme scheme is letters only, with {FREE!r} for a free line: {scheme!r}")
+    counts = Counter(scheme)
+    return "".join(c if c != FREE and counts[c] > 1 else FREE for c in scheme)
 
 
 def poem_lines(text: str, drop_salutation: bool = True) -> list[str]:

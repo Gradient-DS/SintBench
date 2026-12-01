@@ -8,7 +8,8 @@ one match divides into poems (`split`):
 - `separator`: a match holds several poems, divided by lines matching the source's `separator` regex.
 
 For pages without usable markup, `pattern` (a regex on the raw HTML, group 1 is the poem) replaces the selector.
-`exclude` lists CSS selectors removed first, such as quoted posts and signatures on a forum.
+`exclude` lists CSS selectors removed first, such as quoted posts and signatures on a forum. `trim` cuts
+non-rhyming text around a poem (see `clean.trim_chat`).
 A page may be given as a Wayback URL (`https://web.archive.org/web/<timestamp>id_/<url>`): it is split into its
 original URL and snapshot.
 """
@@ -57,6 +58,8 @@ class Source:
     exclude: tuple[str, ...] = ()
     split: str = "element"
     separator: str | None = None
+    trim: bool = False
+    """Cut non-rhyming text around each poem (forum chat, "Naam:"/"Titel:" lines above a contest entry)."""
     notes: str = ""
 
 
@@ -116,6 +119,7 @@ def load_manifest(path: Path = HUMAN_SOURCES_PATH) -> Manifest:
                 exclude=tuple(item.get("exclude") or ()),
                 split=item.get("split", "element"),
                 separator=item.get("separator"),
+                trim=bool(item.get("trim", False)),
                 notes=item.get("notes", ""),
             )
         except (KeyError, TypeError, ValueError) as error:

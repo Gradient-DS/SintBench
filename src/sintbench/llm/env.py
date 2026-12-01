@@ -1,4 +1,4 @@
-"""Load settings from an env file, for notebooks and other places where `op run --env-file=...` isn't practical.
+"""Load settings such as API keys from an env file (`secrets.env`), so scripts and notebooks need no wrapper.
 
 Values that are 1Password secret references (`op://vault/item/field`) are resolved with the 1Password CLI, so the
 file itself never has to contain a key. Plain values are used as they are.
@@ -10,6 +10,8 @@ import logging
 import os
 import subprocess
 from pathlib import Path
+
+from sintbench.paths import SECRETS_PATH
 
 log = logging.getLogger(__name__)
 
@@ -53,3 +55,11 @@ def load_env_file(path: Path, override: bool = False) -> list[str]:
         loaded.append(key)
     log.info("loaded %s from %s", ", ".join(loaded) or "nothing new", path.name)
     return loaded
+
+
+def load_secrets(path: Path = SECRETS_PATH) -> list[str]:
+    """`load_env_file` for the repository's `secrets.env`, if there is one; keys can also come from the environment."""
+    if not path.exists():
+        log.debug("no %s; using the environment as it is", path.name)
+        return []
+    return load_env_file(path)

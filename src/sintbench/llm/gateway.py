@@ -1,10 +1,11 @@
-"""Call models through Gradient's LiteLLM gateway (OpenAI-compatible API).
+"""Call models: chat completions with a disk cache and a cap on concurrent requests.
 
-Configuration comes from the environment:
+Models are called through Gradient's LiteLLM gateway, or directly at a provider when the name has a provider prefix
+such as `anthropic:claude-opus-5-5` (see `providers`). Configuration comes from the environment:
 
-- `LITELLM_BASE_URL`: defaults to `http://localhost:4000/v1`, i.e. a local `kubectl port-forward` to the gateway.
-- `LITELLM_KEY`: a LiteLLM virtual key (required).
-- `SINTBENCH_MAX_CONCURRENCY`: requests in flight at once, across all threads (default 20).
+- `LITELLM_KEY` and `LITELLM_BASE_URL` (default `http://localhost:4000/v1`, a local port-forward) for the gateway.
+- `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `MISTRAL_API_KEY`, `GEMINI_API_KEY` for direct calls to those providers.
+- `SINTBENCH_MAX_CONCURRENCY`: requests in flight at once, across all threads and providers (default 20).
 
 Completions can be cached on disk (`cache_dir`), keyed by model, prompts and token limit, so re-running an analysis or
 a notebook doesn't pay for the same call twice. Changing a prompt changes the key, so stale answers are never reused.
@@ -24,16 +25,12 @@ import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
-from functools import cache
 from pathlib import Path
 
-from openai import OpenAI
+from sintbench.llm.providers import GATEWAY, PREFIX_SEPARATOR, client, has_key, route, routes
 
 log = logging.getLogger(__name__)
 
-DEFAULT_BASE_URL = "http://localhost:4000/v1"
-TIMEOUT_SECONDS = 300
-"""Reasoning models can take minutes for a single poem."""
 MAX_CONCURRENCY = int(os.environ.get("SINTBENCH_MAX_CONCURRENCY", "20"))
 
 _request_slots = threading.BoundedSemaphore(MAX_CONCURRENCY)
@@ -54,23 +51,34 @@ class Completion:
     """True when the answer came from the disk cache; `seconds` and tokens are then those of the original call."""
 
 
-@cache
-def client() -> OpenAI:
-    key = os.environ.get("LITELLM_KEY")
-    if not key:
-        raise RuntimeError("LITELLM_KEY is not set; see the README for running with `op run`.")
-    base_url = os.environ.get("LITELLM_BASE_URL", DEFAULT_BASE_URL)
-    log.info("LiteLLM gateway at %s", base_url)
-    return OpenAI(base_url=base_url, api_key=key, timeout=TIMEOUT_SECONDS, max_retries=1)
-
-
 def list_models() -> list[str]:
-    return sorted(m.id for m in client().models.list())
+    """Models on every route that has a key: gateway names as they are, direct ones with their provider prefix.
+
+    A route that has a key but can't be reached (e.g. no port-forward to the gateway) is logged and skipped.
+    """
+    configured = [provider for provider in routes() if has_key(provider)]
+    if not configured:
+        raise RuntimeError("no API key is set for the gateway or any provider; see the README.")
+    names = []
+    for provider in configured:
+        prefix = "" if provider is GATEWAY else provider.name + PREFIX_SEPARATOR
+        try:
+            names += [prefix + m.id for m in client(provider.name).models.list()]
+        except Exception as error:
+            log.error("%s: could not list models: %s", provider.name, error)
+    return sorted(names)
 
 
 def model_info() -> list[dict]:
     """The gateway's model metadata (LiteLLM `/model/info`), including prices per token where it knows them."""
-    return client().get("/model/info", cast_to=object)["data"]
+    return client(GATEWAY.name).get("/model/info", cast_to=object)["data"]
+
+
+def message_text(content: str | list | None) -> str:
+    """The answer text. Some providers (Mistral's reasoning models) send a list of blocks; thinking is dropped."""
+    if isinstance(content, list):
+        return "".join(block.get("text", "") for block in content if block.get("type") == "text").strip()
+    return (content or "").strip()
 
 
 def cache_key(model: str, system: str, user: str, max_tokens: int | None = None) -> str:
@@ -87,10 +95,11 @@ def complete(
     cache_dir: Path | None = None,
     refresh: bool = False,
 ) -> Completion:
-    """One chat completion with provider defaults for sampling; LiteLLM fallbacks are disabled so the answer really
-    comes from `model`. Safe to call from many threads; at most `MAX_CONCURRENCY` requests run at once.
+    """One chat completion with provider defaults for sampling. Safe to call from many threads; at most
+    `MAX_CONCURRENCY` requests run at once.
 
     Args:
+        model: a gateway model name, or `provider:name` to call a provider directly (see `providers`).
         max_tokens: cap on output tokens, reasoning included for most reasoning models. None uses the provider's
             default, which leaves the cost of a call unbounded.
         cache_dir: reuse and store answers here. None disables caching.
@@ -101,15 +110,17 @@ def complete(
         log.debug("%s: cached answer %s", model, cache_path.name)
         return Completion(**json.loads(cache_path.read_text(encoding="utf-8")) | {"cached": True})
 
-    extra = {"max_tokens": max_tokens} if max_tokens is not None else {}
+    provider, name = route(model)
+    extra = {provider.max_tokens_param: max_tokens} if max_tokens is not None else {}
+    if provider.extra_body:
+        extra["extra_body"] = dict(provider.extra_body)
     with _request_slots:
         log.info("%s: requesting completion", model)
         start = time.perf_counter()
         try:
-            response = client().chat.completions.create(
-                model=model,
+            response = client(provider.name).chat.completions.create(
+                model=name,
                 messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                extra_body={"disable_fallbacks": True},
                 **extra,
             )
         except Exception as error:
@@ -119,7 +130,7 @@ def complete(
     choice = response.choices[0]
     completion = Completion(
         model=model,
-        text=(choice.message.content or "").strip(),
+        text=message_text(choice.message.content),
         seconds=time.perf_counter() - start,
         prompt_tokens=usage.prompt_tokens if usage else None,
         completion_tokens=usage.completion_tokens if usage else None,

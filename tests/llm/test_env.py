@@ -4,7 +4,7 @@ import subprocess
 import pytest
 
 from sintbench.llm import env
-from sintbench.llm.env import load_env_file, parse_env_file, resolve_secret
+from sintbench.llm.env import load_env_file, load_secrets, parse_env_file, resolve_secret
 
 
 def test_parse_env_file():
@@ -62,3 +62,15 @@ def test_load_env_file_keeps_existing_variables_unless_override(monkeypatch, tmp
 def test_load_env_file_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_env_file(tmp_path / "missing.env")
+
+
+def test_load_secrets_without_a_file_uses_the_environment(tmp_path):
+    assert load_secrets(tmp_path / "secrets.env") == []
+
+
+def test_load_secrets_loads_the_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("SINTBENCH_TEST_KEY", raising=False)
+    path = tmp_path / "secrets.env"
+    path.write_text("SINTBENCH_TEST_KEY=plain-value\n", encoding="utf-8")
+    assert load_secrets(path) == ["SINTBENCH_TEST_KEY"]
+    assert os.environ["SINTBENCH_TEST_KEY"] == "plain-value"

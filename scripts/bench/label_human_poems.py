@@ -1,7 +1,7 @@
 """Label the scraped human poems with an LLM: real surprise poem or not, clean or not, recipient, roast level.
 
 Usage:
-    op run --env-file=secrets.env -- uv run python scripts/bench/label_human_poems.py [--model M] [--limit N]
+    uv run python scripts/bench/label_human_poems.py [--model M] [--limit N]
     uv run python scripts/bench/label_human_poems.py --from-file labels.jsonl --labeller NAME   # no gateway
 
 --from-file applies labels made elsewhere (by hand, or by an assistant reading the poems): one JSON object per line,
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from sintbench.human.collection import save, split_kept
 from sintbench.human.label import LABEL_MODEL, label_poem, load_label_file
-from sintbench.llm import map_concurrently
+from sintbench.llm import load_secrets, map_concurrently
 from sintbench.log import setup_logging
 from sintbench.paths import HUMAN_POEMS_PATH
 
@@ -39,6 +39,7 @@ def main() -> None:
     if args.from_file and not args.labeller:
         parser.error("--from-file needs --labeller")
     setup_logging()
+    load_secrets()
 
     collection = json.loads(HUMAN_POEMS_PATH.read_text(encoding="utf-8"))
     if args.from_file:

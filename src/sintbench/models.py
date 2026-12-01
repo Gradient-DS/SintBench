@@ -23,12 +23,14 @@ class Price:
 @dataclass(frozen=True)
 class Model:
     name: str
-    """Name on the LiteLLM gateway."""
+    """Name on the LiteLLM gateway, or `provider:name` to call the provider directly (`sintbench.llm.providers`)."""
     provider: str
     """Model family, used to keep judges from scoring their own family."""
     group: str = ""
     price: Price | None = None
-    """Only for models the gateway has no price for."""
+    """Only for models the gateway has no price for, which includes every model called directly."""
+    max_tokens: int | None = None
+    """Judges only: output cap per verdict, reasoning included, for judges that think longer than the default allows."""
 
 
 @dataclass(frozen=True)

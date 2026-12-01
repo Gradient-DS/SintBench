@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from sintbench.human.parse import Candidate
-from sintbench.rules import FREE, poem_lines, score_scheme
+from sintbench.rules import poem_lines, score_scheme, scoring_scheme
 
 MIN_LINES = 6
 MAX_LINES = 60
@@ -30,8 +30,8 @@ MIN_DUTCH = 0.12
 DUPLICATE_JACCARD = 0.6
 SHINGLE = 4
 
-SCHEMES = {"AABB": "AABB", "ABAB": "ABAB", "ABCB": FREE + "B" + FREE + "B", "AAAA": "AAAA"}
-"""Instructed scheme → scoring scheme, as in `Challenge.scoring_scheme` (A and C in ABCB are free lines)."""
+SCHEMES = {name: scoring_scheme(name) for name in ("AABB", "ABAB", "ABCB", "AAAA")}
+"""Common scheme → scoring scheme, as in `Challenge.scoring_scheme` (A and C in ABCB are free lines)."""
 
 TEMPLATE = re.compile(
     r"\[[^\]]*\]"  # [naam], [stagiaire]

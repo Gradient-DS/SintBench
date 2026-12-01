@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 from sintbench.paths import CHALLENGES_PATH
-from sintbench.rules.scheme import FREE
+from sintbench.rules.scheme import FREE, scoring_scheme
 
 log = logging.getLogger(__name__)
 
@@ -23,8 +23,9 @@ CATEGORIES = ("classic", "office", "child", "scheme", "constraint", "long")
 ID_PATTERN = re.compile(r"^sb-\d{3}$")
 SCHEME_PATTERN = re.compile(r"^[A-Za-z]+$")
 
-SAMPLES_PER_CHALLENGE = 3
-"""Poems per model per challenge, to measure variance and diversity."""
+SAMPLES_PER_CHALLENGE = 1
+"""Poems per model per challenge. One is enough: 50 poems per model rank the models (with intervals over the
+challenges), and every extra sample multiplies the judging cost, which dominates a run."""
 GENERATION_MAX_TOKENS = 16_000
 """Output cap per poem, reasoning included. Generous, so reasoning models aren't cut off; it bounds the cost."""
 
@@ -79,10 +80,8 @@ class Challenge:
 
     @property
     def scoring_scheme(self) -> str:
-        """Scheme for `score_scheme`: letters that occur once per stanza (A and C in ABCB) have no partner and
-        aren't asked to rhyme, so they become free lines instead of lines that must not rhyme."""
-        counts = Counter(self.rhyme_scheme)
-        return "".join(c if counts[c] > 1 else FREE for c in self.rhyme_scheme)
+        """Scheme for `score_scheme`; see `rules.scheme.scoring_scheme`."""
+        return scoring_scheme(self.rhyme_scheme)
 
 
 @dataclass(frozen=True)

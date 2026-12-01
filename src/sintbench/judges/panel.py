@@ -21,15 +21,20 @@ from sintbench.models import Model, load_lineup
 
 log = logging.getLogger(__name__)
 
-MAX_TOKENS = 16_000
-"""Output cap per verdict, reasoning included. Reasoning judges use up to ~7.5k tokens; the cap bounds the cost."""
-ATTEMPTS = 2
-"""An unusable answer is asked again once."""
+MAX_TOKENS = 4_000
+"""Default output cap per verdict, reasoning included; it bounds the cost. Most judges use under 1.5k tokens. Judges
+that think at length (up to ~9k tokens) get their own cap in `benchmark/models.yaml`."""
+ATTEMPTS = 3
+"""An unusable answer is asked again, up to twice: GLM-5.3 now and then answers empty twice in a row."""
 
 
 def default_panel() -> tuple[Model, ...]:
     """The judges from `benchmark/models.yaml`."""
     return load_lineup().judges
+
+
+def judge_max_tokens(judge: Model) -> int:
+    return judge.max_tokens or MAX_TOKENS
 
 
 @dataclass(frozen=True)
@@ -84,7 +89,9 @@ def judge_poem(
     """Have one judge score a poem; asks again (bypassing the cache) when the answer can't be parsed."""
     system, user = system_prompt(), user_prompt(poem.text, poem.roast_level, poem.assignment)
     for attempt in range(1, attempts + 1):
-        completion = complete(judge.name, system, user, max_tokens=MAX_TOKENS, cache_dir=cache_dir, refresh=attempt > 1)
+        completion = complete(
+            judge.name, system, user, max_tokens=judge_max_tokens(judge), cache_dir=cache_dir, refresh=attempt > 1
+        )
         try:
             scores = parse_verdict(completion.text)
         except JudgeError as error:

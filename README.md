@@ -1,4 +1,7 @@
-# SintBench
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/sintbench-logo-dark.svg">
+  <img src="assets/sintbench-logo-light.svg" alt="SintBench" width="420">
+</picture>
 
 [![tests](https://github.com/Gradient-DS/SintBench/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Gradient-DS/SintBench/actions/workflows/tests.yml)
 [![security](https://github.com/Gradient-DS/SintBench/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Gradient-DS/SintBench/actions/workflows/security.yml)
@@ -24,17 +27,19 @@ benchmark/       what defines a run: challenges.yaml, models.yaml (contestants, 
 src/sintbench/
   rules/         rule-based scores: rhyme, rhyme scheme, line length
   judges/        LLM judges: rubric, prompts, running the panel
-  llm/           calling models through the LiteLLM gateway: client, cache, concurrency
+  llm/           calling models (LiteLLM proxy or provider APIs): routes, cache, concurrency
   human/         human reference poems from the web: fetching (cached, Wayback), parsing, filters
   ...            challenges, models, scoring, costs, plots, paths
-scripts/bench/   steps of a run (need the gateway)
+scripts/bench/   steps of a run (call models)
 scripts/dev/     tools to check the benchmark itself (offline, except scrape_human_poems)
 notebooks/       inspect poems, scores and judge verdicts
 data/labels/     hand-labelled rhyme pairs
 tests/           mirrors src/sintbench/
+assets/          logos (light and dark, SVG and PNG)
+results/runs/    results of full runs: poems, judge verdicts with reasons, scores
 ```
 
-`data/private/`, `results/` and `secrets.env` are gitignored.
+`data/private/`, `secrets.env` and everything in `results/` except `results/runs/` are gitignored.
 
 ## Development
 
@@ -58,24 +63,23 @@ CI runs the tests with coverage (at least 95%), and the org's security scans: gi
 
 ## Calling models
 
-Models are called through Gradient's LiteLLM gateway, which runs inside the cluster.
+Every route speaks the OpenAI chat API. A model name with a provider prefix is called at that provider with your own key: `anthropic:claude-opus-5-5`, `openai:gpt-6.2-sol`, `mistral:mistral-large-latest`, `google:gemini-2.5-pro`. A name without a prefix goes to a [LiteLLM](https://docs.litellm.ai/) proxy. You only need keys for the routes you use.
 
-1. Forward it and leave it running: `kubectl port-forward -n ai-gateway svc/litellm-proxy 4000:4000`
-2. Create `secrets.env` with a 1Password reference, not the key itself:
-
-   ```sh
-   LITELLM_KEY=op://<vault>/<item>/<field>
-   LITELLM_BASE_URL=http://localhost:4000/v1
-   ```
-
-3. Run through the 1Password CLI:
+1. Copy `secrets.env.example` to `secrets.env` (gitignored) and fill in your keys. Values can also be 1Password references (`op://vault/item/field`); they are resolved with the `op` CLI.
+2. Pick the models in `benchmark/models.yaml`. The lineup uses names from Gradient's gateway; without it, give each model its `provider:` prefix, or point `LITELLM_BASE_URL` at your own LiteLLM proxy.
+3. Run:
 
    ```sh
-   op run --env-file=secrets.env -- uv run python scripts/bench/try_models.py --challenge sb-001 --out results/try.json
-   op run --env-file=secrets.env -- uv run python scripts/bench/estimate_cost.py
+   uv run python scripts/bench/try_models.py --list                    # the models your keys can reach
+   uv run python scripts/bench/try_models.py --challenge sb-001 --out results/try.json
+   uv run python scripts/bench/estimate_cost.py                        # upper bound for a full run
+   uv run python scripts/bench/run.py --limit 3 --run-id pilot         # a pilot on 3 challenges
+   uv run python scripts/bench/run.py                                  # the full run
    ```
 
-Calls run concurrently (at most 20 at a time), answers are cached in `results/cache/`, and every call has an output token cap, so `estimate_cost.py` can give a hard upper bound for a full run. Notebooks read `secrets.env` themselves.
+A run writes `poems.jsonl`, `verdicts.jsonl`, `scores.csv` and `run.json` to `results/runs/<run id>/`; if it fails halfway, run it again. Scripts and notebooks read `secrets.env` themselves; variables already set in the environment win. Calls run concurrently (at most 20 at a time, `SINTBENCH_MAX_CONCURRENCY`), answers are cached in `results/cache/`, and every call has an output token cap, so `estimate_cost.py` can give a hard upper bound. Prices come from the LiteLLM proxy; give other models a `price` in `benchmark/models.yaml`.
+
+**At Gradient:** the gateway runs in the cluster. Forward it with `kubectl port-forward -n ai-gateway svc/litellm-proxy 4000:4000` and use the 1Password references for `secrets.env`.
 
 ## References
 

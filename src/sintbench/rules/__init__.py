@@ -9,7 +9,7 @@
 from sintbench.rules.length import MAX_SYLLABLE_DIFF, LengthBalance, length_balance, syllable_count
 from sintbench.rules.poem import LineDetail, RuleScores, line_details, score_rules
 from sintbench.rules.rhyme import RhymeKind, RhymeResult, line_ending, rhymes
-from sintbench.rules.scheme import FREE, SchemeScore, poem_lines, score_scheme
+from sintbench.rules.scheme import FREE, SchemeScore, poem_lines, score_scheme, scoring_scheme
 
 __all__ = [
     "FREE",
@@ -27,5 +27,6 @@ __all__ = [
     "rhymes",
     "score_rules",
     "score_scheme",
+    "scoring_scheme",
     "syllable_count",
 ]

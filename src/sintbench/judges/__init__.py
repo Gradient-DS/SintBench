@@ -7,6 +7,7 @@ from sintbench.judges.panel import (
     PoemToJudge,
     Verdict,
     default_panel,
+    judge_max_tokens,
     judge_poem,
     judge_poems,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "Score",
     "Verdict",
     "default_panel",
+    "judge_max_tokens",
     "judge_poem",
     "judge_poems",
     "parse_verdict",

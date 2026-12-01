@@ -13,7 +13,7 @@ from sintbench.llm import gateway
 @pytest.fixture
 def fake_gateway(monkeypatch) -> FakeGateway:
     fake = FakeGateway()
-    monkeypatch.setattr(gateway, "client", lambda: fake)
+    monkeypatch.setattr(gateway, "client", lambda provider="gateway": fake)
     return fake
 
 

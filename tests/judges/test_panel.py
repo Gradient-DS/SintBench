@@ -5,6 +5,7 @@ from support import verdict_json
 
 from sintbench.judges import panel
 from sintbench.judges.panel import (
+    ATTEMPTS,
     MAX_TOKENS,
     JudgeError,
     PanelResult,
@@ -64,19 +65,26 @@ def test_judge_poem_returns_verdict_with_usage(fake, tmp_path):
     assert calls.calls == [{"model": "m", "max_tokens": MAX_TOKENS, "cache_dir": tmp_path, "refresh": False}]
 
 
+def test_judge_poem_uses_the_judges_own_cap(fake):
+    calls = fake({"m": [verdict_json(4)]})
+    judge_poem(POEM, Model("m", "p", max_tokens=12_000))
+    assert calls.calls[0]["max_tokens"] == 12_000
+
+
 def test_judge_poem_retries_unusable_answer_bypassing_cache(fake, caplog):
     calls = fake({"m": ["sorry, I can't", verdict_json(2)]})
     with caplog.at_level(logging.WARNING):
         verdict = judge_poem(POEM, Model("m", "p"))
     assert verdict.scores["storyline"].score == 2
     assert [c["refresh"] for c in calls.calls] == [False, True]
-    assert "unusable verdict (attempt 1/2)" in caplog.text
+    assert f"unusable verdict (attempt 1/{ATTEMPTS})" in caplog.text
 
 
 def test_judge_poem_gives_up_after_attempts(fake):
-    fake({"m": ["nope", "still nope", "never reached"]})
-    with pytest.raises(JudgeError, match="m: no usable verdict after 2 attempts"):
+    calls = fake({"m": ["nope"] * ATTEMPTS + ["never reached"]})
+    with pytest.raises(JudgeError, match=f"m: no usable verdict after {ATTEMPTS} attempts"):
         judge_poem(POEM, Model("m", "p"))
+    assert len(calls.calls) == ATTEMPTS
 
 
 def test_judge_poem_lets_gateway_errors_through(fake):

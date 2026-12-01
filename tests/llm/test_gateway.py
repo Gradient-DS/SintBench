@@ -3,45 +3,57 @@ import logging
 import time
 
 import pytest
-from openai import OpenAI
+from support import FakeGateway
 
 from sintbench.llm import gateway, map_concurrently
-from sintbench.llm.gateway import Completion, cache_key, complete, list_models, model_info
+from sintbench.llm.gateway import Completion, cache_key, complete, list_models, message_text, model_info
+from sintbench.llm.providers import routes
 
 
 @pytest.fixture
-def fresh_client():
-    """`client()` is cached per process; clear it around tests that construct the real one."""
-    gateway.client.cache_clear()
-    yield
-    gateway.client.cache_clear()
+def only_keys(monkeypatch):
+    """Set exactly the given key variables, so tests don't depend on the developer's environment."""
+
+    def set_keys(*names):
+        for provider in routes():
+            monkeypatch.delenv(provider.key_env, raising=False)
+        for name in names:
+            monkeypatch.setenv(name, "sk-test")
+
+    return set_keys
 
 
-def test_client_needs_a_key(monkeypatch, fresh_client):
-    monkeypatch.delenv("LITELLM_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="LITELLM_KEY is not set"):
-        gateway.client()
-
-
-def test_client_uses_key_and_base_url(monkeypatch, fresh_client):
-    monkeypatch.setenv("LITELLM_KEY", "sk-test")
-    monkeypatch.setenv("LITELLM_BASE_URL", "http://gateway.test/v1")
-    client = gateway.client()
-    assert isinstance(client, OpenAI)
-    assert str(client.base_url) == "http://gateway.test/v1/"
-    assert client.api_key == "sk-test"
-    assert gateway.client() is client
-
-
-def test_client_defaults_to_local_port_forward(monkeypatch, fresh_client):
-    monkeypatch.setenv("LITELLM_KEY", "sk-test")
-    monkeypatch.delenv("LITELLM_BASE_URL", raising=False)
-    assert str(gateway.client().base_url) == gateway.DEFAULT_BASE_URL + "/"
-
-
-def test_list_models_is_sorted(fake_gateway):
+def test_list_models_is_sorted(fake_gateway, only_keys):
+    only_keys("LITELLM_KEY")
     fake_gateway.model_ids = ["zai-org/GLM-5.3", "claude-sonnet-4-6"]
     assert list_models() == ["claude-sonnet-4-6", "zai-org/GLM-5.3"]
+
+
+def test_list_models_prefixes_direct_providers(monkeypatch, only_keys):
+    only_keys("LITELLM_KEY", "ANTHROPIC_API_KEY")
+    fakes = {"gateway": FakeGateway(model_ids=["gemini-2.5-pro"]), "anthropic": FakeGateway(model_ids=["claude-x"])}
+    monkeypatch.setattr(gateway, "client", lambda provider="gateway": fakes[provider])
+    assert list_models() == ["anthropic:claude-x", "gemini-2.5-pro"]
+
+
+def test_list_models_skips_an_unreachable_route(monkeypatch, only_keys, caplog):
+    only_keys("LITELLM_KEY", "OPENAI_API_KEY")
+
+    def fake_client(provider="gateway"):
+        if provider == "gateway":
+            raise ConnectionError("no port-forward")
+        return FakeGateway(model_ids=["gpt-x"])
+
+    monkeypatch.setattr(gateway, "client", fake_client)
+    with caplog.at_level(logging.ERROR):
+        assert list_models() == ["openai:gpt-x"]
+    assert "gateway: could not list models: no port-forward" in caplog.text
+
+
+def test_list_models_needs_some_key(only_keys):
+    only_keys()
+    with pytest.raises(RuntimeError, match="no API key is set"):
+        list_models()
 
 
 def test_model_info_returns_data(fake_gateway):
@@ -64,6 +76,37 @@ def test_complete_passes_max_tokens(fake_gateway):
     fake_gateway.answer("ok")
     complete("m", "sys", "user", max_tokens=100)
     assert fake_gateway.requests[0]["max_tokens"] == 100
+
+
+def test_complete_calls_a_provider_directly(monkeypatch, tmp_path):
+    fake = FakeGateway()
+    used = []
+    monkeypatch.setattr(gateway, "client", lambda provider="gateway": used.append(provider) or fake)
+    fake.answer("ok")
+    completion = complete("openai:gpt-x", "sys", "user", max_tokens=100, cache_dir=tmp_path)
+    request = fake.requests[0]
+    assert used == ["openai"]
+    assert request["model"] == "gpt-x"
+    assert request["max_completion_tokens"] == 100 and "max_tokens" not in request
+    assert "extra_body" not in request  # LiteLLM's options mean nothing to a provider
+    assert completion.model == "openai:gpt-x"
+    assert [p.name for p in tmp_path.iterdir()] == [f"{cache_key('openai:gpt-x', 'sys', 'user', 100)}.json"]
+
+
+THINKING = {"type": "thinking", "thinking": [{"type": "text", "text": "hmm"}]}
+
+
+@pytest.mark.parametrize(
+    ("content", "text"),
+    [
+        ("  Mond ", "Mond"),
+        (None, ""),
+        ([THINKING, {"type": "text", "text": " Mond"}], "Mond"),
+        ([THINKING], ""),
+    ],
+)
+def test_message_text(content, text):
+    assert message_text(content) == text
 
 
 def test_complete_without_usage(fake_gateway):

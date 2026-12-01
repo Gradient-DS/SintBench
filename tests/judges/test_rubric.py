@@ -9,6 +9,7 @@ from sintbench.judges.rubric import (
     DIMENSION_KEYS,
     DIMENSIONS,
     MAX_POEM_CHARS,
+    SCORES,
     JudgeError,
     parse_verdict,
     system_prompt,
@@ -18,10 +19,10 @@ from sintbench.judges.rubric import (
 POEM = "Sinterklaas zat te denken,\nwat hij Sanne nu zou schenken."
 
 
-def test_dimensions_have_anchors_for_1_3_5_and_unique_keys():
+def test_dimensions_have_an_anchor_for_every_score_and_unique_keys():
     assert len(DIMENSIONS) == 6
     assert len(set(DIMENSION_KEYS)) == len(DIMENSION_KEYS)
-    assert all(set(d.anchors) == {1, 3, 5} for d in DIMENSIONS)
+    assert all(set(d.anchors) == set(SCORES) for d in DIMENSIONS)
 
 
 def test_system_prompt_contains_every_dimension_and_anchor():

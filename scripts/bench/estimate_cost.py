@@ -1,9 +1,10 @@
 """Estimate the cost of a full run: an upper bound, and an expectation from the token usage seen so far.
 
 Usage:
-    op run --env-file=secrets.env -- uv run python scripts/bench/estimate_cost.py [--samples 3]
+    uv run python scripts/bench/estimate_cost.py [--samples 3]
 
-Prices come from the gateway; without gateway access every model gets the (expensive) fallback price.
+Prices come from `price` in benchmark/models.yaml, else from the LiteLLM proxy; models with neither get the
+(expensive) fallback price.
 Observed usage is read from the completion caches under results/cache/.
 """
 
@@ -14,7 +15,7 @@ import logging
 
 from sintbench.challenges import SAMPLES_PER_CHALLENGE, load_challenges
 from sintbench.costs import FALLBACK_PRICE, estimate_run, gateway_prices, observed_output_tokens
-from sintbench.llm import model_info
+from sintbench.llm import load_secrets, model_info
 from sintbench.log import setup_logging
 from sintbench.models import load_lineup
 from sintbench.paths import CACHE_DIR
@@ -27,6 +28,7 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=SAMPLES_PER_CHALLENGE, help="poems per challenge per model")
     args = parser.parse_args()
     setup_logging()
+    load_secrets()
 
     try:
         prices = gateway_prices(model_info())

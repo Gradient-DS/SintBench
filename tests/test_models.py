@@ -20,12 +20,12 @@ def test_lineup_with_price_override(tmp_path):
         "contestants:\n"
         "  - {name: a, provider: x, group: open, price: {input: 1.0, output: 2.0}}\n"
         "judges:\n"
-        "  - {name: b, provider: y}\n",
+        "  - {name: b, provider: y, max_tokens: 12000}\n",
         encoding="utf-8",
     )
     lineup = load_lineup(path)
     assert lineup.contestants == (Model("a", "x", "open", Price(1.0, 2.0)),)
-    assert lineup.judges == (Model("b", "y"),)
+    assert lineup.judges == (Model("b", "y", max_tokens=12_000),)
 
 
 @pytest.mark.parametrize(

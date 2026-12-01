@@ -112,7 +112,7 @@ def build(manifest: Manifest, *, offline: bool = False, previous: Path | None = 
     for source in manifest.sources:
         candidates, reports[source.id] = collect(source, offline=offline)
         for candidate in candidates:
-            verdict = judge(candidate, manifest.cutoff, trim=source.kind == "forum")
+            verdict = judge(candidate, manifest.cutoff, trim=source.trim)
             text = verdict.text
             pid = poem_id(source.id, text)
             if pid in records:  # same poem twice on one source (e.g. listed on two pages)

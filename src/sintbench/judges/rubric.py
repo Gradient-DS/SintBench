@@ -16,7 +16,7 @@ from sintbench.challenges import ROAST_LEVELS
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "judge-v1"
+PROMPT_VERSION = "judge-v2"
 """Bump when the rubric or prompts change, so reported scores can be traced to the prompt that produced them."""
 
 SCORES = range(1, 6)
@@ -32,7 +32,7 @@ class Dimension:
     """Dutch name, as used in the blog post."""
     question: str
     anchors: dict[int, str]
-    """Descriptions for scores 1, 3 and 5; 2 and 4 sit in between."""
+    """A description for every score 1-5: anchoring each step leaves judges less room to default to the middle."""
 
 
 DIMENSIONS = (
@@ -42,8 +42,11 @@ DIMENSIONS = (
         question="Are the images, jokes and rhyme choices surprising, or predictable and stock?",
         anchors={
             1: "Clichés throughout (stock Sint-and-Piet phrases, filler like 'dit jaar'); always the obvious rhyme.",
+            2: "Mostly predictable, with one or two less obvious moments.",
             3: "Some original images or rhyme pairs, alongside predictable passages.",
-            5: "Consistently surprising: fresh images, unexpected angles on the recipient, rhymes that delight.",
+            4: "Mostly fresh: several images or angles you didn't see coming, little stock phrasing.",
+            5: "Memorable: an original angle on the recipient, images or rhymes that make you grin at their "
+            "cleverness. A few stock lines are fine.",
         },
     ),
     Dimension(
@@ -53,8 +56,10 @@ DIMENSIONS = (
         "only for the rhyme?",
         anchors={
             1: "A loose list of lines; contradictions, or several filler lines that only serve the rhyme.",
+            2: "A theme, but mostly loose observations; several filler lines.",
             3: "A recognizable thread, with a few jumps or a filler line.",
-            5: "One clear arc from opening to gift or punchline; every line earns its place.",
+            4: "A clear thread with one small detour or filler line.",
+            5: "One clear arc from opening to gift or punchline, where the lines build on each other.",
         },
     ),
     Dimension(
@@ -63,8 +68,10 @@ DIMENSIONS = (
         question="Is it actually funny: wordplay, timing, a punchline that lands?",
         anchors={
             1: "No jokes, or jokes that fall flat.",
+            2: "Attempts at humor that mostly don't land.",
             3: "Mildly amusing: a smile, not a laugh.",
-            5: "Genuinely funny: sharp wordplay, good timing, a punchline that lands.",
+            4: "Several moments that would get a laugh at the table.",
+            5: "Really funny: at least one line the table would quote afterwards, or a punchline that lands.",
         },
     ),
     Dimension(
@@ -73,8 +80,10 @@ DIMENSIONS = (
         question="Does the teasing match the requested teasing level? Too tame and too mean both score lower.",
         anchors={
             1: "Far off: toothless when bite was asked for, hurtful, or teasing when the level asks for none.",
+            2: "Clearly off: much tamer or harsher than requested, with only a moment at the right level.",
             3: "Somewhat off: noticeably tamer or harsher than the requested level.",
-            5: "Exactly the requested level, and affectionate underneath.",
+            4: "Close to the requested level, a little tame or a little sharp in places.",
+            5: "At the requested level, and affectionate underneath.",
         },
     ),
     Dimension(
@@ -83,7 +92,9 @@ DIMENSIONS = (
         question="Are the recipient's details used in a specific, meaningful way, or just listed?",
         anchors={
             1: "Generic: the poem could be for anyone, or the details are only listed.",
+            2: "A detail or two, mentioned rather than used.",
             3: "Details are used, but on the surface.",
+            4: "Details carry several jokes or turns in the story.",
             5: "Details drive the jokes and the story; the poem could only be for this person.",
         },
     ),
@@ -93,8 +104,10 @@ DIMENSIONS = (
         question="Does it read as natural Dutch, or is word order bent to force a rhyme (rijmdwang)?",
         anchors={
             1: "Frequent rijmdwang, ungrammatical or awkward Dutch, or out-of-place English.",
+            2: "Several forced or awkward constructions that break the flow.",
             3: "Mostly natural, with a few forced constructions.",
-            5: "Natural, idiomatic Dutch throughout.",
+            4: "Natural, with one slightly forced phrase.",
+            5: "Reads as if spoken: natural, idiomatic Dutch.",
         },
     ),
 )
@@ -118,9 +131,14 @@ def system_prompt() -> str:
         rubric.append(f"- {d.key} ({d.name}): {d.question}\n{anchors}")
     return (
         "You are a jury member judging Dutch Sinterklaas poems (surprisegedichten). Score each poem on the rubric "
-        "below, strictly and consistently. Use the whole scale: 3 is a competent poem, 5 is for a poem that would "
-        "genuinely stand out at pakjesavond, and 1 for one that fails at the dimension. 2 and 4 sit between the "
-        "anchors.\n\n"
+        "below, consistently, and use the whole scale:\n"
+        "- 3 is a typical, decent pakjesavond poem: it does the job, but you'd forget it.\n"
+        "- 4 is good: the poet could read it out with some pride.\n"
+        "- 5 is excellent: people at the table would ask for a copy. Give it when it is earned; it is not reserved "
+        "for a flawless poem.\n"
+        "- 1 and 2 are for poems that fail at the dimension or mostly miss it.\n"
+        "Don't default to 3: for every dimension, decide whether the poem is better or worse than a typical one. "
+        "Score each dimension on its own: a poem can be a 2 for humor and a 5 for personal.\n\n"
         "Rhyme scheme, meter and line count are measured separately: don't score them, except where forcing a rhyme "
         "hurts the story or the Dutch.\n\n"
         "Rubric:\n" + "\n".join(rubric)

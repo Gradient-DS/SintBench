@@ -25,7 +25,7 @@ from sintbench.challenges import (
     Challenge,
     render_prompt,
 )
-from sintbench.judges import ATTEMPTS, MAX_POEM_CHARS, MAX_TOKENS, system_prompt, user_prompt
+from sintbench.judges import ATTEMPTS, MAX_POEM_CHARS, judge_max_tokens, system_prompt, user_prompt
 from sintbench.models import Lineup, Model, Price
 
 log = logging.getLogger(__name__)
@@ -144,7 +144,7 @@ def estimate_run(
                 role="judge",
                 calls=judge_calls,
                 input_tokens=judge_calls * judge_input_per_call,
-                output_tokens_max=judge_calls * MAX_TOKENS,
+                output_tokens_max=judge_calls * judge_max_tokens(model),
                 output_tokens_expected=round(poems * expected) if expected else None,
                 price=price,
                 price_known=known,

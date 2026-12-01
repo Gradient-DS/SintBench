@@ -1,8 +1,8 @@
-"""Send one challenge to several models at once through LiteLLM and score the poems.
+"""Send one challenge to several models at once and score the poems.
 
 Usage:
-    op run --env-file=secrets.env -- uv run python scripts/bench/try_models.py --list
-    op run --env-file=secrets.env -- uv run python scripts/bench/try_models.py [--challenge sb-001] [--models a b c]
+    uv run python scripts/bench/try_models.py --list
+    uv run python scripts/bench/try_models.py [--challenge sb-001] [--models a b c]
         [--out results/try.json]
 
 The --out file uses the same format as data/private/own_poems.json, so the notebook can load it.
@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from sintbench.challenges import GENERATION_MAX_TOKENS, load_challenges, render_prompt
-from sintbench.llm import complete, list_models, map_concurrently
+from sintbench.llm import complete, list_models, load_secrets, map_concurrently
 from sintbench.log import setup_logging
 from sintbench.rules import score_rules
 
@@ -35,6 +35,7 @@ def main() -> None:
     parser.add_argument("--log-file", type=Path, help="also write logs to this file")
     args = parser.parse_args()
     setup_logging(log_file=args.log_file)
+    load_secrets()
 
     if args.list:
         print("\n".join(list_models()))
