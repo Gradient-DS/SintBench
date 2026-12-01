@@ -6,8 +6,8 @@ __pycache__/
 thoughts/
 data/private/
 .pytest_cache/
-results/*
-!results/runs/
+results/
+blogs/
 *.env
 .coverage
 .coverage.*

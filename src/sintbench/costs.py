@@ -125,7 +125,7 @@ def estimate_run(
                 role="contestant",
                 calls=generation_calls,
                 input_tokens=generation_input,
-                output_tokens_max=generation_calls * GENERATION_MAX_TOKENS,
+                output_tokens_max=generation_calls * (model.max_tokens or GENERATION_MAX_TOKENS),
                 output_tokens_expected=round(generation_calls * expected) if expected else None,
                 price=price,
                 price_known=known,

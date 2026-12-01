@@ -17,7 +17,7 @@ scripts/bench/   steps of a run (call models)
 scripts/dev/     checks on the benchmark itself (offline, except the scraper)
 notebooks/       inspect poems, scores and judge verdicts
 data/labels/     hand-labelled rhyme pairs
-results/runs/    committed results of full runs
+results/runs/    results of full runs (gitignored for now)
 tests/           mirrors src/sintbench/
 ```
 

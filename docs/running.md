@@ -21,7 +21,7 @@ Calls run on threads, at most 20 at a time across the whole process (`SINTBENCH_
 
 ## Output caps and cost
 
-Every call has an output cap, reasoning included: 16k tokens for a poem, 4k for a verdict. Judges that reason at length get their own cap in `models.yaml` (`max_tokens`). The caps make the cost bounded:
+Every call has an output cap, reasoning included: 16k tokens for a poem, 4k for a verdict. Models that reason at length get their own cap in `models.yaml` (`max_tokens`). The caps make the cost bounded:
 
 ```sh
 uv run python scripts/bench/estimate_cost.py
@@ -34,7 +34,7 @@ Prices come from `price` in `models.yaml`, else from the proxy's model info. Dir
 
 ## Run output
 
-`scripts/bench/run.py` generates, judges and scores, then writes `results/runs/<run id>/`. This folder is committed; the rest of `results/` is not.
+`scripts/bench/run.py` generates, judges and scores, then writes `results/runs/<run id>/`. All of `results/` is gitignored for now.
 
 | File | Contents |
 | --- | --- |

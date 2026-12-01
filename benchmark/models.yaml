@@ -4,23 +4,24 @@
 #
 #   provider  model family; a judge never scores poems from its own family in the headline score
 #   group     frontier | open | small (contestants only), for reporting
+#   max_tokens  output cap per call, reasoning included, for a model that needs more than the default
+#               (16k per poem, 4k per verdict)
 
 contestants:
   - {name: "anthropic:claude-fable-5-2", provider: anthropic, group: frontier, price: {input: 8.0, output: 40.0}}
   - {name: claude-sonnet-4-6, provider: anthropic, group: frontier}
   - {name: gemini-2.5-pro, provider: google, group: frontier}
-  - {name: gpt-4.1, provider: openai, group: frontier}
   - {name: mistralai/Mistral-Large-4-1T-A52B, provider: mistral, group: open}
-  - {name: zai-org/GLM-5.3, provider: zhipu, group: open}
+  - {name: zai-org/GLM-5.3, provider: zhipu, group: open, max_tokens: 32000}
   - {name: moonshotai/Kimi-K3, provider: moonshot, group: open}
   - {name: Qwen/Qwen3.5-397B-A17B, provider: qwen, group: open}
-  - {name: MiniMaxAI/MiniMax-M2.5, provider: minimax, group: open}
   - {name: openai/gpt-oss-120b, provider: openai, group: open}
   - {name: nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16, provider: nvidia, group: open}
-  - {name: Qwen/Qwen3.8-27B-FP8, provider: qwen, group: small}
-  - {name: mistralai/Ministral-3-14B-Instruct-2512, provider: mistral, group: small}
+  - {name: Qwen/Qwen3.8-27B-FP8, provider: qwen, group: small, max_tokens: 48000}
+  # Called at Mistral directly: the gateway deployment returns garbled text. No price known, so the cost estimate
+  # uses the fallback for it.
+  - {name: "mistral:ministral-14b-2512", provider: mistral, group: small}
 
-# `max_tokens` (output cap per verdict, reasoning included) only for judges that need more than the default.
 judges:
   - {name: "anthropic:claude-sonnet-5-5", provider: anthropic, price: {input: 2.0, output: 10.0}}
   - {name: "openai:gpt-6.2-sol", provider: openai, price: {input: 2.0, output: 10.0}}

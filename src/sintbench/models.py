@@ -35,7 +35,7 @@ class Model:
     price: Price | None = None
     """Overrides the gateway's price; needed for directly called models."""
     max_tokens: int | None = None
-    """Judges only: output cap per verdict, reasoning included."""
+    """Output cap per poem or verdict, reasoning included, for a model that needs more than the default."""
 
 
 @dataclass(frozen=True)

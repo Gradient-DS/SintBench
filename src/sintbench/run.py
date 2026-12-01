@@ -70,6 +70,11 @@ class Poem:
         return f"{self.challenge.id}/{self.model.name}/{self.sample}"
 
 
+def generation_max_tokens(model: Model) -> int:
+    """The contestant's own cap from `benchmark/models.yaml`, else `GENERATION_MAX_TOKENS`."""
+    return model.max_tokens or GENERATION_MAX_TOKENS
+
+
 def generate_poems(
     lineup: Lineup, challenges: Sequence[Challenge], samples: int = 1, cache_dir: Path = GENERATION_CACHE
 ) -> tuple[list[Poem], dict[str, str]]:
@@ -83,7 +88,7 @@ def generate_poems(
         challenge, model, sample = task
         system, user = render_prompt(challenge)
         return complete(
-            model.name, system, user, max_tokens=GENERATION_MAX_TOKENS, cache_dir=cache_dir / f"sample-{sample}"
+            model.name, system, user, max_tokens=generation_max_tokens(model), cache_dir=cache_dir / f"sample-{sample}"
         )
 
     poems, failures = [], {}
@@ -259,7 +264,7 @@ def write_run(
         "samples_per_challenge": samples,
         "generation_max_tokens": GENERATION_MAX_TOKENS,
         "weights": WEIGHTS,
-        "contestants": [asdict(m) for m in lineup.contestants],
+        "contestants": [asdict(m) | {"max_tokens": generation_max_tokens(m)} for m in lineup.contestants],
         "judges": [asdict(m) | {"max_tokens": judge_max_tokens(m)} for m in lineup.judges],
         "judge_offsets": _rounded_offsets(offsets),
         "poems": len(poems),
