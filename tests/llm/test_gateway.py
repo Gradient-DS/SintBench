@@ -185,3 +185,33 @@ def test_map_concurrently_keeps_order_runs_in_parallel_and_captures_errors():
 
 def test_map_concurrently_with_no_items():
     assert map_concurrently(lambda x: x, []) == []
+
+
+def test_a_route_that_keeps_refusing_connections_is_given_up_on(fake_gateway, monkeypatch):
+    import httpx
+    from openai import APIConnectionError
+
+    monkeypatch.setattr(gateway, "_connection_errors", {})
+    monkeypatch.setattr(gateway, "ROUTE_DOWN_AFTER", 2)
+    for _ in range(2):
+        fake_gateway.fail(APIConnectionError(request=httpx.Request("POST", "http://localhost")))
+        with pytest.raises(APIConnectionError):
+            gateway.complete("some-model", "s", "u")
+
+    with pytest.raises(gateway.RouteDownError, match="unreachable"):
+        gateway.complete("some-model", "s", "u")
+    assert len(fake_gateway.requests) == 2  # the third call never reached the route
+
+
+def test_a_successful_call_clears_earlier_connection_errors(fake_gateway, monkeypatch):
+    import httpx
+    from openai import APIConnectionError
+
+    monkeypatch.setattr(gateway, "_connection_errors", {})
+    monkeypatch.setattr(gateway, "ROUTE_DOWN_AFTER", 2)
+    fake_gateway.fail(APIConnectionError(request=httpx.Request("POST", "http://localhost")))
+    with pytest.raises(APIConnectionError):
+        gateway.complete("some-model", "s", "u")
+    fake_gateway.answer("gedicht")
+    assert gateway.complete("some-model", "s", "u").text == "gedicht"
+    assert gateway._connection_errors == {"gateway": 0}

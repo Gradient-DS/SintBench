@@ -17,6 +17,8 @@ log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 300
 """Reasoning models can take minutes for a single poem."""
+MAX_RETRIES = 4
+"""Retries with backoff on rate limits, timeouts and connection errors; a busy deployment answers 429 for a while."""
 PREFIX_SEPARATOR = ":"
 
 
@@ -95,5 +97,5 @@ def client(provider: str) -> OpenAI:
         api_key=key,
         default_headers=dict(spec.headers) or None,
         timeout=TIMEOUT_SECONDS,
-        max_retries=1,
+        max_retries=MAX_RETRIES,
     )
