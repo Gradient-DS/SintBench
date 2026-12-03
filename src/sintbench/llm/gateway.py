@@ -16,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from openai import APIConnectionError, APITimeoutError
+
 from sintbench.llm.providers import GATEWAY, PREFIX_SEPARATOR, client, has_key, route, routes
 
 log = logging.getLogger(__name__)
@@ -24,6 +26,21 @@ MAX_CONCURRENCY = int(os.environ.get("SINTBENCH_MAX_CONCURRENCY", "20"))
 
 _request_slots = threading.BoundedSemaphore(MAX_CONCURRENCY)
 """Caps requests in flight for the whole process, however many thread pools are calling `complete`."""
+
+
+ROUTE_DOWN_AFTER = 10
+"""Connection errors in a row after which a route counts as down for the rest of the process."""
+_connection_errors: dict[str, int] = {}
+_connection_errors_lock = threading.Lock()
+
+
+class RouteDownError(RuntimeError):
+    """A route stopped accepting connections, so calls to it are refused without trying."""
+
+
+def _count_connection_error(route_name: str, failed: bool) -> None:
+    with _connection_errors_lock:
+        _connection_errors[route_name] = _connection_errors.get(route_name, 0) + 1 if failed else 0
 
 
 @dataclass(frozen=True)
@@ -107,6 +124,11 @@ def complete(
     extra = {provider.max_tokens_param: max_tokens} if max_tokens is not None else {}
     if provider.extra_body:
         extra["extra_body"] = dict(provider.extra_body)
+    if _connection_errors.get(provider.name, 0) >= ROUTE_DOWN_AFTER:
+        raise RouteDownError(
+            f"{provider.name} is unreachable ({ROUTE_DOWN_AFTER} connection errors in a row); start the run again "
+            "when it is back"
+        )
     with _request_slots:
         log.info("%s: requesting completion", model)
         start = time.perf_counter()
@@ -118,7 +140,10 @@ def complete(
             )
         except Exception as error:
             log.error("%s: failed after %.1fs: %s", model, time.perf_counter() - start, error)
+            refused = isinstance(error, APIConnectionError) and not isinstance(error, APITimeoutError)
+            _count_connection_error(provider.name, failed=refused)
             raise
+        _count_connection_error(provider.name, failed=False)
     usage = response.usage
     choice = response.choices[0]
     completion = Completion(
