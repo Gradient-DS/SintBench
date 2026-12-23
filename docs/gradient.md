@@ -31,6 +31,6 @@ If 1Password is locked, `op` times out with "authorization timeout": unlock it a
 
 ## CI
 
-`.github/workflows/security.yml` and the pre-commit check use reusable workflows from `Gradient-DS/security-ci`: gitleaks, Bandit, `pip-audit` and pre-commit, with `gate` as the single required check on `main`. The pre-commit workflow also checks the ruff config against the org baseline (`pre-commit/ruff-baseline.toml` in that repo): the rule families E, F, W, I, UP, B, SIM and D, and Google-style docstrings.
+`.github/workflows/security.yml` and the pre-commit check use reusable workflows from `Gradient-DS/ci-workflows`: gitleaks, Bandit, `pip-audit` and pre-commit, with `gate` as the single required check on `main`. The pre-commit workflow also checks the ruff config against the org baseline (`pre-commit/ruff-baseline.toml` in that repo): the rule families E, F, W, I, UP, B, SIM and D, and Google-style docstrings.
 
 The coverage badge only renders once the repository is public.
